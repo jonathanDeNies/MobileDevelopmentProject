@@ -20,6 +20,8 @@ import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_LATITUDE
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_LONGITUDE
 import com.example.restredder.ui.packages.AvailablePackagesScreen
+import com.example.restredder.ui.packages.CreateBagScreen
+import com.example.restredder.ui.packages.CreateBagViewModel.Companion.STORE_ID
 import com.example.restredder.ui.store.CreateStoreScreen
 import com.example.restredder.ui.store.CreateStoreViewModel
 import com.example.restredder.ui.store.MyStoresScreen
@@ -32,8 +34,11 @@ object Routes {
     const val AVAILABLE_PACKAGES = "available_packages"
     const val MY_STORES = "my_stores"
     const val CREATE_STORE = "create_store"
+    const val CREATE_BAG = "create_bag/{$STORE_ID}"
     const val LOCATION_PICKER =
         "location_picker?$ARG_LATITUDE={$ARG_LATITUDE}&$ARG_LONGITUDE={$ARG_LONGITUDE}&$ARG_ADDRESS={$ARG_ADDRESS}"
+
+    fun createBag(storeId: String) = "create_bag/${Uri.encode(storeId)}"
 
     fun locationPicker(current: PlaceResult?): String =
         if (current == null) {
@@ -45,7 +50,6 @@ object Routes {
         }
 }
 
-// Keys used to send the picked location back to the create store screen.
 private const val RESULT_LATITUDE = "picked_latitude"
 private const val RESULT_LONGITUDE = "picked_longitude"
 private const val RESULT_ADDRESS = "picked_address"
@@ -57,7 +61,6 @@ fun AppNavHost(
 ) {
     val navController = rememberNavController()
 
-    // Go to home and remove login/register from the back stack.
     val navigateToHome: () -> Unit = {
         navController.navigate(Routes.HOME) {
             popUpTo(Routes.LOGIN) { inclusive = true }
@@ -111,14 +114,21 @@ fun AppNavHost(
         composable(Routes.MY_STORES) {
             MyStoresScreen(
                 onBack = { navController.popBackStack() },
-                onAddStore = { navController.navigate(Routes.CREATE_STORE) }
+                onAddStore = { navController.navigate(Routes.CREATE_STORE) },
+                onPublishBag = { storeId -> navController.navigate(Routes.createBag(storeId)) }
             )
+        }
+
+        composable(
+            route = Routes.CREATE_BAG,
+            arguments = listOf(navArgument(STORE_ID) { type = NavType.StringType })
+        ) {
+            CreateBagScreen(onBack = { navController.popBackStack() })
         }
 
         composable(Routes.CREATE_STORE) { entry ->
             val createStoreViewModel: CreateStoreViewModel = viewModel()
 
-            // Runs again when coming back from the location picker.
             LaunchedEffect(entry) {
                 val handle = entry.savedStateHandle
                 val latitude = handle.remove<Double>(RESULT_LATITUDE)

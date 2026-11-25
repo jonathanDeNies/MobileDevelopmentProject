@@ -58,12 +58,12 @@ import com.example.restredder.ui.components.Base64Image
 fun MyStoresScreen(
     onBack: () -> Unit,
     onAddStore: () -> Unit,
+    onPublishBag: (String) -> Unit,
     viewModel: MyStoresViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
-        // The activity already applies the system bar padding.
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
@@ -111,7 +111,6 @@ fun MyStoresScreen(
                 )
 
                 else -> LazyColumn(
-                    // Bottom padding so the last card isn't hidden behind the button.
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
@@ -123,6 +122,7 @@ fun MyStoresScreen(
                     items(uiState.stores, key = { it.id }) { store ->
                         StoreCard(
                             store = store,
+                            onPublishBag = { onPublishBag(store.id) },
                             onDeleteClick = { viewModel.onDeleteClick(store) }
                         )
                     }
@@ -201,6 +201,7 @@ private fun DeleteStoreDialog(
 @Composable
 private fun StoreCard(
     store: Store,
+    onPublishBag: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     Card(
@@ -210,7 +211,6 @@ private fun StoreCard(
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
-        // The card's rounded shape also clips the photo's top corners.
         if (store.photoBase64.isNotBlank()) {
             Base64Image(
                 base64 = store.photoBase64,
@@ -270,6 +270,10 @@ private fun StoreCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            TextButton(onClick = onPublishBag) {
+                Text(stringResource(R.string.publish_bag_title))
             }
         }
     }

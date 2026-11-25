@@ -96,4 +96,21 @@
     <string name="looking_up_address">Looking up address…</string>
     <string name="use_location_button">Use this location</string>
     <string name="coordinates_format">%1$.5f, %2$.5f</string>
+    <string name="publish_bag_title">Publish package</string>
+    <string name="bag_title">Package title</string>
+    <string name="bag_description">Description</string>
+    <string name="bag_price">Price (€)</string>
+    <string name="bag_original_value">Original value (€)</string>
+    <string name="bag_quantity">Quantity</string>
+    <string name="bag_pickup_hint">Enter today’s pickup times in 24-hour format (HH:mm).</string>
+    <string name="bag_pickup_start">Pickup start</string>
+    <string name="bag_pickup_end">Pickup end</string>
+    <string name="bag_error_required">Enter a title and description.</string>
+    <string name="bag_error_price">Enter positive amounts with up to two decimal places. The price must be at most the original value.</string>
+    <string name="bag_error_quantity">Enter a whole quantity of at least one.</string>
+    <string name="bag_error_pickup">Enter valid pickup times for today. The end must be after the start and still in the future.</string>
+    <string name="bag_error_store">This store is no longer available for publishing.</string>
+    <string name="bag_error_permission">You don’t have permission to publish packages for this store.</string>
+    <string name="bag_error_publish">The package could not be published. Try again.</string>
+    <string name="bag_published">Package published.</string>
 </resources>
