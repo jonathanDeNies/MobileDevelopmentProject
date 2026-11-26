@@ -20,6 +20,7 @@ import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_LATITUDE
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_LONGITUDE
 import com.example.restredder.ui.packages.AvailablePackagesScreen
+import com.example.restredder.ui.packages.AvailableBagsViewModel
 import com.example.restredder.ui.packages.CreateBagScreen
 import com.example.restredder.ui.packages.CreateBagViewModel.Companion.BAG_ID
 import com.example.restredder.ui.packages.CreateBagViewModel.Companion.STORE_ID
@@ -114,8 +115,22 @@ fun AppNavHost(
             )
         }
 
-        composable(Routes.AVAILABLE_PACKAGES) {
-            AvailablePackagesScreen()
+        composable(Routes.AVAILABLE_PACKAGES) { entry ->
+            val availableBagsViewModel: AvailableBagsViewModel = viewModel()
+            LaunchedEffect(entry) {
+                val handle = entry.savedStateHandle
+                val latitude = handle.remove<Double>(RESULT_LATITUDE)
+                val longitude = handle.remove<Double>(RESULT_LONGITUDE)
+                handle.remove<String>(RESULT_ADDRESS)
+                if (latitude != null && longitude != null) {
+                    availableBagsViewModel.useSelectedLocation(latitude, longitude)
+                }
+            }
+            AvailablePackagesScreen(
+                onBack = { navController.popBackStack() },
+                onChooseLocation = { navController.navigate(Routes.locationPicker(null)) },
+                viewModel = availableBagsViewModel
+            )
         }
 
         composable(Routes.MY_STORES) {

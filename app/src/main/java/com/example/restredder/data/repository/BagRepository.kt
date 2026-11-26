@@ -7,11 +7,13 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.GeoPoint
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 data class BagOffer(
@@ -42,14 +44,19 @@ class BagRepository(
         return store
     }
 
-    fun observeStoreBags(storeId: String): Flow<List<Bag>> = callbackFlow {
-        val listener = bags.whereEqualTo("storeId", storeId)
-            .addSnapshotListener { snapshot, error ->
+    fun observeStoreBags(storeId: String): Flow<List<Bag>> =
+        observeBags(bags.whereEqualTo("storeId", storeId))
+            .map { result -> result.sortedBy { it.pickupStart } }
+
+    fun observeActiveBags(): Flow<List<Bag>> = observeBags(bags.whereEqualTo("active", true))
+
+    private fun observeBags(query: Query): Flow<List<Bag>> = callbackFlow {
+        val listener = query.addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     close(error)
                     return@addSnapshotListener
                 }
-                trySend(snapshot?.toObjects(Bag::class.java).orEmpty().sortedBy { it.pickupStart })
+                trySend(snapshot?.toObjects(Bag::class.java).orEmpty())
             }
         awaitClose { listener.remove() }
     }

@@ -5,75 +5,210 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
+import com.example.restredder.ui.components.Base64Image
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AvailablePackagesScreen() {
+fun AvailablePackagesScreen(
+    onBack: () -> Unit,
+    onChooseLocation: () -> Unit,
+    viewModel: AvailableBagsViewModel = viewModel()
+) {
     val context = LocalContext.current
-
-    var hasLocationPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-
-    // Approximate (coarse) location is enough to find packages in the area.
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val permissions = arrayOf(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    )
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        hasLocationPermission = results.values.any { it }
+        if (results.values.any { it }) viewModel.useDeviceLocation()
+    }
+    val hasPermission = permissions.any {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
+    LaunchedEffect(Unit) {
+        if (hasPermission && !state.hasLocation) viewModel.useDeviceLocation()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (hasLocationPermission) {
-            Text(stringResource(R.string.location_permission_granted))
-        } else {
-            Text(
-                text = stringResource(R.string.location_permission_explanation),
-                textAlign = TextAlign.Center
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.available_packages_button)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
+                    }
+                },
+                actions = {
+                    if (state.hasLocation) {
+                        TextButton(onClick = onChooseLocation) {
+                            Text(stringResource(R.string.buyer_change_location))
+                        }
+                    }
+                },
+                windowInsets = WindowInsets(0)
             )
+        }
+    ) { padding ->
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            when {
+                state.isFindingLocation || (state.hasLocation && state.isLoading) ->
+                    CircularProgressIndicator(Modifier.align(Alignment.Center))
+                !state.hasLocation -> Column(
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val message = if (state.locationUnavailable) R.string.buyer_location_unavailable
+                        else R.string.location_permission_explanation
+                    Text(stringResource(message), textAlign = TextAlign.Center)
+                    Button(onClick = {
+                        if (hasPermission) viewModel.useDeviceLocation()
+                        else permissionLauncher.launch(permissions)
+                    }) {
+                        Text(stringResource(if (hasPermission) R.string.buyer_use_device_location
+                            else R.string.location_permission_button))
+                    }
+                    TextButton(onClick = onChooseLocation) {
+                        Text(stringResource(R.string.buyer_choose_location))
+                    }
+                }
+                state.loadFailed -> Column(
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(stringResource(R.string.buyer_bags_error), textAlign = TextAlign.Center)
+                    TextButton(onClick = viewModel::loadBags) { Text(stringResource(R.string.buyer_retry)) }
+                }
+                state.bags.isEmpty() -> Text(
+                    stringResource(R.string.buyer_bags_empty),
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp)
+                )
+                else -> LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(state.bags, key = { it.bag.id }) { nearby -> NearbyBagCard(nearby) }
+                }
+            }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    permissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
+@Composable
+private fun NearbyBagCard(nearby: NearbyBag) {
+    val bag = nearby.bag
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    BagListingCard {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val thumbnailShape = RoundedCornerShape(14.dp)
+                if (bag.photoBase64.isNotBlank()) {
+                    Base64Image(bag.photoBase64, null, Modifier.size(72.dp).clip(thumbnailShape))
+                } else {
+                    Surface(
+                        modifier = Modifier.size(72.dp),
+                        shape = thumbnailShape,
+                        color = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.ShoppingBag, null, Modifier.size(28.dp))
+                        }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        bag.storeName, style = typography.labelLarge, color = colors.secondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    Text(bag.title, style = typography.titleMedium)
+                    BagPrice(bag)
+                }
+            }
+            HorizontalDivider(color = colors.outlineVariant)
+            BagPickupWindow(bag)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Place, null, Modifier.size(18.dp), tint = colors.secondary)
+                    Text(
+                        stringResource(R.string.buyer_bag_distance, nearby.distanceKm),
+                        style = typography.bodyMedium,
+                        color = colors.onSurfaceVariant
                     )
                 }
-            ) {
-                Text(stringResource(R.string.location_permission_button))
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer
+                ) {
+                    Text(
+                        stringResource(R.string.buyer_bag_remaining, bag.quantityLeft),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = typography.labelMedium
+                    )
+                }
             }
         }
     }

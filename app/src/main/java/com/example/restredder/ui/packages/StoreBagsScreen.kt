@@ -1,37 +1,52 @@
 package com.example.restredder.ui.packages
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -116,7 +131,11 @@ fun StoreBagsScreen(
             },
             confirmButton = {
                 TextButton(onClick = viewModel::confirmAction, enabled = !state.isUpdating) {
-                    Text(stringResource(action.label))
+                    Text(
+                        stringResource(action.label),
+                        color = if (action == BagAction.DELETE && !state.isUpdating)
+                            MaterialTheme.colorScheme.error else Color.Unspecified
+                    )
                 }
             },
             dismissButton = {
@@ -130,37 +149,85 @@ fun StoreBagsScreen(
 
 @Composable
 private fun BagCard(bag: Bag, onEdit: () -> Unit, onAction: (BagAction) -> Unit) {
-    val context = LocalContext.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(bag.title, style = MaterialTheme.typography.titleMedium)
-            Text(bag.description, style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.bag_list_price, bag.price, bag.originalValue))
-            Text(stringResource(R.string.bag_list_quantity, bag.quantityLeft, bag.quantityTotal))
-            val start = bag.pickupStart?.toDate()
-            val end = bag.pickupEnd?.toDate()
-            if (start != null && end != null) {
-                val dateFormat = DateFormat.getDateFormat(context)
-                val timeFormat = DateFormat.getTimeFormat(context)
-                Text(stringResource(R.string.bag_list_pickup, dateFormat.format(start),
-                    timeFormat.format(start), timeFormat.format(end)))
-            }
-            if (bag.active) {
-                TextButton(onClick = onEdit) { Text(stringResource(R.string.bag_edit)) }
-                TextButton(onClick = { onAction(BagAction.TAKE_OFFLINE) }) {
-                    Text(stringResource(R.string.bag_take_offline))
-                }
-            } else {
-                Text(stringResource(R.string.bag_offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = { onAction(BagAction.PUT_ONLINE) }) {
-                    Text(stringResource(R.string.bag_put_online))
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    var menuOpen by remember { mutableStateOf(false) }
+    BagListingCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(bag.title, Modifier.weight(1f), style = typography.titleMedium)
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (bag.active) colors.primaryContainer else colors.secondaryContainer,
+                    contentColor = if (bag.active) colors.onPrimaryContainer else colors.onSecondaryContainer
+                ) {
+                    Text(
+                        stringResource(if (bag.active) R.string.bag_online else R.string.bag_offline),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = typography.labelMedium
+                    )
                 }
             }
-            TextButton(onClick = { onAction(BagAction.DELETE) }) {
-                Text(stringResource(R.string.bag_delete), color = MaterialTheme.colorScheme.error)
+            if (bag.description.isNotBlank()) {
+                Text(bag.description, style = typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+            BagPrice(bag)
+            BagPickupWindow(bag)
+            Text(
+                stringResource(R.string.bag_list_quantity, bag.quantityLeft, bag.quantityTotal),
+                style = typography.labelLarge,
+                color = colors.onSurfaceVariant
+            )
+            HorizontalDivider(color = colors.outlineVariant)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalButton(
+                    onClick = { if (bag.active) onEdit() else onAction(BagAction.PUT_ONLINE) }
+                ) {
+                    Icon(
+                        if (bag.active) Icons.Outlined.Edit else Icons.Outlined.Visibility,
+                        null,
+                        Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(if (bag.active) R.string.bag_edit else R.string.bag_put_online))
+                }
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Filled.MoreVert, stringResource(R.string.bag_more_actions, bag.title))
+                    }
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                        containerColor = colors.surface
+                    ) {
+                        if (bag.active) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.bag_take_offline)) },
+                                leadingIcon = { Icon(Icons.Outlined.VisibilityOff, null) },
+                                onClick = {
+                                    menuOpen = false
+                                    onAction(BagAction.TAKE_OFFLINE)
+                                }
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.bag_delete), color = colors.error) },
+                            leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = colors.error) },
+                            onClick = {
+                                menuOpen = false
+                                onAction(BagAction.DELETE)
+                            }
+                        )
+                    }
+                }
             }
         }
     }

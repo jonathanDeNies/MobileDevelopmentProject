@@ -4,6 +4,16 @@
     <string name="location_permission_explanation">RestRedder uses your location to show food bags in your area.</string>
     <string name="location_permission_button">Allow location</string>
     <string name="location_permission_granted">Location permission granted</string>
+    <string name="buyer_use_device_location">Use device location</string>
+    <string name="buyer_choose_location">Choose on map</string>
+    <string name="buyer_change_location">Change location</string>
+    <string name="buyer_location_unavailable">Could not get your location. Try again or choose a spot on the map.</string>
+    <string name="buyer_bags_empty">No bags are available right now.</string>
+    <string name="buyer_bags_error">Could not load available bags.</string>
+    <string name="buyer_retry">Try again</string>
+    <string name="buyer_bag_price">€%1$.2f</string>
+    <string name="buyer_bag_remaining">%1$d left</string>
+    <string name="buyer_bag_distance">%1$.1f km</string>
 
     <string name="login_title">Log in to RestRedder</string>
     <string name="email_label">Email</string>
@@ -132,7 +142,8 @@
     <string name="bag_delete_title">Delete bag permanently?</string>
     <string name="bag_delete_message">Delete %1$s from this store? This cannot be undone.</string>
     <string name="bag_offline">Offline</string>
-    <string name="bag_list_price">€%1$.2f · Original value €%2$.2f</string>
+    <string name="bag_online">Online</string>
+    <string name="bag_more_actions">More actions for %1$s</string>
     <string name="bag_list_quantity">%1$d of %2$d remaining</string>
     <string name="bag_list_pickup">%1$s · %2$s–%3$s</string>
     <string name="bag_error_load">This bag could not be loaded or is offline.</string>
