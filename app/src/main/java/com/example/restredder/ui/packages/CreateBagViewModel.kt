@@ -23,8 +23,8 @@ data class BagForm(
     val price: String = "",
     val originalValue: String = "",
     val quantity: String = "",
-    val pickupStart: String = "",
-    val pickupEnd: String = ""
+    val pickupStart: Int? = null,
+    val pickupEnd: Int? = null
 )
 
 data class CreateBagUiState(
@@ -46,8 +46,8 @@ class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         val originalValue = parsePrice(form.originalValue)
         val quantity = form.quantity.trim().toIntOrNull()
         val today = Calendar.getInstance()
-        val start = parseTime(form.pickupStart, today)
-        val end = parseTime(form.pickupEnd, today)
+        val start = pickupTimeToday(form.pickupStart, today)
+        val end = pickupTimeToday(form.pickupEnd, today)
 
         val error = when {
             form.title.isBlank() || form.description.isBlank() -> R.string.bag_error_required
@@ -102,26 +102,26 @@ class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         return value.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
     }
 
-    private fun parseTime(input: String, today: Calendar): Date? {
-        val match = TIME_PATTERN.matchEntire(input.trim()) ?: return null
-        val (hour, minute) = match.destructured
-        val time = (today.clone() as Calendar).apply {
-            isLenient = false
-            set(Calendar.HOUR_OF_DAY, hour.toInt())
-            set(Calendar.MINUTE, minute.toInt())
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        return try {
-            time.time
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
-
     companion object {
         const val STORE_ID = "storeId"
         private val PRICE_PATTERN = Regex("[0-9]+([.,][0-9]{1,2})?")
-        private val TIME_PATTERN = Regex("([01]?[0-9]|2[0-3]):([0-5][0-9])")
+    }
+}
+
+internal const val MINUTES_PER_HOUR = 60
+
+internal fun pickupTimeToday(minutes: Int?, today: Calendar): Date? {
+    if (minutes == null || minutes !in 0 until 24 * MINUTES_PER_HOUR) return null
+    return try {
+        val time = (today.clone() as Calendar).apply {
+            isLenient = false
+            set(Calendar.HOUR_OF_DAY, minutes / MINUTES_PER_HOUR)
+            set(Calendar.MINUTE, minutes % MINUTES_PER_HOUR)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        time.time
+    } catch (_: IllegalArgumentException) {
+        null
     }
 }
