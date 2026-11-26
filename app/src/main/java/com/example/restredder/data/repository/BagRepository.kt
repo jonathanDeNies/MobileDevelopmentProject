@@ -4,9 +4,11 @@ import com.example.restredder.data.model.Bag
 import com.example.restredder.data.model.Store
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.GeoPoint
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.Transaction
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -67,14 +69,33 @@ class BagRepository(
         }
     }
 
-    suspend fun takeOffline(storeId: String, bagId: String) {
-        updateOwnedBag(storeId, bagId) { mapOf("active" to false) }
+    suspend fun setActive(storeId: String, bagId: String, active: Boolean) {
+        withOwnedBag(storeId, bagId) { transaction, bagRef, bag ->
+            if (bag.active != active) transaction.update(bagRef, "active", active)
+        }
+    }
+
+    suspend fun delete(storeId: String, bagId: String) {
+        withOwnedBag(storeId, bagId) { transaction, bagRef, _ ->
+            transaction.delete(bagRef)
+        }
     }
 
     private suspend fun updateOwnedBag(
         storeId: String,
         bagId: String,
         changes: (Bag) -> Map<String, Any>
+    ) {
+        withOwnedBag(storeId, bagId) { transaction, bagRef, bag ->
+            if (!bag.active) throw BagUnavailableException()
+            transaction.update(bagRef, changes(bag))
+        }
+    }
+
+    private suspend fun withOwnedBag(
+        storeId: String,
+        bagId: String,
+        action: (Transaction, DocumentReference, Bag) -> Unit
     ) {
         val uid = auth.currentUser?.uid ?: throw StoreUnavailableException()
         val storeRef = firestore.collection("stores").document(storeId)
@@ -83,8 +104,8 @@ class BagRepository(
             val store = transaction.get(storeRef).toObject(Store::class.java)
             if (store == null || store.ownerId != uid) throw StoreUnavailableException()
             val bag = transaction.get(bagRef).toObject(Bag::class.java)
-            if (bag == null || bag.storeId != storeId || !bag.active) throw BagUnavailableException()
-            transaction.update(bagRef, changes(bag))
+            if (bag == null || bag.storeId != storeId) throw BagUnavailableException()
+            action(transaction, bagRef, bag)
         }.await()
     }
 

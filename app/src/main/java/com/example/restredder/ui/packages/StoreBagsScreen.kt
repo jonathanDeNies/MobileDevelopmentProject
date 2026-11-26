@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -90,33 +89,38 @@ fun StoreBagsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(state.bags, key = { it.id }) { bag ->
-                        BagCard(bag, onEdit = { onEdit(bag.id) }, onRemove = { viewModel.requestRemoval(bag) })
+                        BagCard(
+                            bag = bag,
+                            onEdit = { onEdit(bag.id) },
+                            onAction = { action -> viewModel.requestAction(bag, action) }
+                        )
                     }
                 }
             }
         }
     }
 
-    state.bagToRemove?.let { bag ->
+    state.pendingAction?.let { pending ->
+        val action = pending.action
         AlertDialog(
-            onDismissRequest = viewModel::dismissRemoval,
-            title = { Text(stringResource(R.string.bag_remove_title)) },
+            onDismissRequest = viewModel::dismissAction,
+            title = { Text(stringResource(action.title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.bag_remove_message, bag.title))
-                    if (state.isRemoving) CircularProgressIndicator()
-                    state.removeErrorRes?.let {
+                    Text(stringResource(action.message, pending.bag.title))
+                    if (state.isUpdating) CircularProgressIndicator()
+                    state.actionErrorRes?.let {
                         Text(stringResource(it), color = MaterialTheme.colorScheme.error)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = viewModel::confirmRemoval, enabled = !state.isRemoving) {
-                    Text(stringResource(R.string.bag_remove), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = viewModel::confirmAction, enabled = !state.isUpdating) {
+                    Text(stringResource(action.label))
                 }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissRemoval, enabled = !state.isRemoving) {
+                TextButton(onClick = viewModel::dismissAction, enabled = !state.isUpdating) {
                     Text(stringResource(R.string.cancel_button))
                 }
             }
@@ -125,7 +129,7 @@ fun StoreBagsScreen(
 }
 
 @Composable
-private fun BagCard(bag: Bag, onEdit: () -> Unit, onRemove: () -> Unit) {
+private fun BagCard(bag: Bag, onEdit: () -> Unit, onAction: (BagAction) -> Unit) {
     val context = LocalContext.current
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -145,14 +149,18 @@ private fun BagCard(bag: Bag, onEdit: () -> Unit, onRemove: () -> Unit) {
                     timeFormat.format(start), timeFormat.format(end)))
             }
             if (bag.active) {
-                Row {
-                    TextButton(onClick = onEdit) { Text(stringResource(R.string.bag_edit)) }
-                    TextButton(onClick = onRemove) {
-                        Text(stringResource(R.string.bag_remove), color = MaterialTheme.colorScheme.error)
-                    }
+                TextButton(onClick = onEdit) { Text(stringResource(R.string.bag_edit)) }
+                TextButton(onClick = { onAction(BagAction.TAKE_OFFLINE) }) {
+                    Text(stringResource(R.string.bag_take_offline))
                 }
             } else {
                 Text(stringResource(R.string.bag_offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { onAction(BagAction.PUT_ONLINE) }) {
+                    Text(stringResource(R.string.bag_put_online))
+                }
+            }
+            TextButton(onClick = { onAction(BagAction.DELETE) }) {
+                Text(stringResource(R.string.bag_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     }

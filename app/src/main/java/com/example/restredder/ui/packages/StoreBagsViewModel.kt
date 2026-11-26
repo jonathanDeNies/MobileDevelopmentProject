@@ -15,14 +15,42 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class BagAction(
+    @get:StringRes val label: Int,
+    @get:StringRes val title: Int,
+    @get:StringRes val message: Int,
+    @get:StringRes val error: Int
+) {
+    TAKE_OFFLINE(
+        R.string.bag_take_offline,
+        R.string.bag_take_offline_title,
+        R.string.bag_take_offline_message,
+        R.string.bag_error_remove
+    ),
+    PUT_ONLINE(
+        R.string.bag_put_online,
+        R.string.bag_put_online_title,
+        R.string.bag_put_online_message,
+        R.string.bag_error_put_online
+    ),
+    DELETE(
+        R.string.bag_delete,
+        R.string.bag_delete_title,
+        R.string.bag_delete_message,
+        R.string.bag_error_delete
+    )
+}
+
+data class PendingBagAction(val bag: Bag, val action: BagAction)
+
 data class StoreBagsUiState(
     val storeName: String? = null,
     val bags: List<Bag> = emptyList(),
     val isLoading: Boolean = true,
-    val bagToRemove: Bag? = null,
-    val isRemoving: Boolean = false,
+    val pendingAction: PendingBagAction? = null,
+    val isUpdating: Boolean = false,
     @get:StringRes val errorRes: Int? = null,
-    @get:StringRes val removeErrorRes: Int? = null
+    @get:StringRes val actionErrorRes: Int? = null
 )
 
 class StoreBagsViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
@@ -47,32 +75,36 @@ class StoreBagsViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         }
     }
 
-    fun requestRemoval(bag: Bag) {
-        _uiState.update { it.copy(bagToRemove = bag, removeErrorRes = null) }
+    fun requestAction(bag: Bag, action: BagAction) {
+        _uiState.update { it.copy(pendingAction = PendingBagAction(bag, action), actionErrorRes = null) }
     }
 
-    fun dismissRemoval() {
-        if (!_uiState.value.isRemoving) {
-            _uiState.update { it.copy(bagToRemove = null, removeErrorRes = null) }
+    fun dismissAction() {
+        if (!_uiState.value.isUpdating) {
+            _uiState.update { it.copy(pendingAction = null, actionErrorRes = null) }
         }
     }
 
-    fun confirmRemoval() {
+    fun confirmAction() {
         val state = _uiState.value
-        val bag = state.bagToRemove ?: return
-        if (state.isRemoving) return
-        _uiState.update { it.copy(isRemoving = true, removeErrorRes = null) }
+        val pending = state.pendingAction ?: return
+        if (state.isUpdating) return
+        _uiState.update { it.copy(isUpdating = true, actionErrorRes = null) }
         viewModelScope.launch {
             try {
-                repository.takeOffline(storeId, bag.id)
-                _uiState.update { it.copy(isRemoving = false, bagToRemove = null) }
+                when (pending.action) {
+                    BagAction.TAKE_OFFLINE -> repository.setActive(storeId, pending.bag.id, false)
+                    BagAction.PUT_ONLINE -> repository.setActive(storeId, pending.bag.id, true)
+                    BagAction.DELETE -> repository.delete(storeId, pending.bag.id)
+                }
+                _uiState.update { it.copy(isUpdating = false, pendingAction = null) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 val error = if (e is FirebaseFirestoreException &&
                     e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
-                ) R.string.bag_error_manage_permission else R.string.bag_error_remove
-                _uiState.update { it.copy(isRemoving = false, removeErrorRes = error) }
+                ) R.string.bag_error_manage_permission else pending.action.error
+                _uiState.update { it.copy(isUpdating = false, actionErrorRes = error) }
             }
         }
     }

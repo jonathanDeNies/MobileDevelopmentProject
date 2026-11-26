@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">RestRedder</string>
-    <string name="available_packages_button">Available packages</string>
-    <string name="location_permission_explanation">RestRedder uses your location to show food packages in your area.</string>
+    <string name="available_packages_button">Available bags</string>
+    <string name="location_permission_explanation">RestRedder uses your location to show food bags in your area.</string>
     <string name="location_permission_button">Allow location</string>
     <string name="location_permission_granted">Location permission granted</string>
 
@@ -37,7 +37,7 @@
     <string name="my_stores_title">My stores</string>
     <string name="add_store_button">Add store</string>
     <string name="no_stores_title">You don\'t have any stores yet</string>
-    <string name="no_stores_subtitle">Add your first store so customers can find your surprise packages.</string>
+    <string name="no_stores_subtitle">Add your first store so customers can find your surprise bags.</string>
     <string name="error_stores_load_failed">Couldn\'t load your stores. Try again later.</string>
     <string name="error_stores_permission">You don\'t have permission to view these stores.</string>
     <string name="delete_store_description">Delete %1$s</string>
@@ -96,8 +96,8 @@
     <string name="looking_up_address">Looking up address…</string>
     <string name="use_location_button">Use this location</string>
     <string name="coordinates_format">%1$.5f, %2$.5f</string>
-    <string name="publish_bag_title">Publish package</string>
-    <string name="bag_title">Package title</string>
+    <string name="publish_bag_title">Publish bag</string>
+    <string name="bag_title">Bag title</string>
     <string name="bag_description">Description</string>
     <string name="bag_price">Price (€)</string>
     <string name="bag_original_value">Original value (€)</string>
@@ -112,25 +112,33 @@
     <string name="bag_error_quantity">Enter a whole quantity of at least one.</string>
     <string name="bag_error_pickup">Enter valid pickup times for today. The end must be after the start and still in the future.</string>
     <string name="bag_error_store">This store is no longer available for publishing.</string>
-    <string name="bag_error_permission">Firestore denied a request while publishing. Ask the project administrator to check the store and package permissions.</string>
-    <string name="bag_error_publish">The package could not be published. Try again.</string>
-    <string name="bag_published">Package published.</string>
-    <string name="store_bags_title">Manage packages</string>
-    <string name="store_bags_empty">This store has no packages yet.</string>
-    <string name="bag_edit">Edit package</string>
+    <string name="bag_error_permission">Firestore denied a request while publishing. Ask the project administrator to check the store and bag permissions.</string>
+    <string name="bag_error_publish">The bag could not be published. Try again.</string>
+    <string name="bag_published">Bag published.</string>
+    <string name="store_bags_title">Manage bags</string>
+    <string name="store_bags_empty">This store has no bags yet.</string>
+    <string name="bag_edit">Edit bag</string>
     <string name="bag_save_changes">Save changes</string>
     <string name="bag_edit_pickup_hint">Keep the existing pickup window or choose new times for today.</string>
-    <string name="bag_updated">Package updated.</string>
-    <string name="bag_remove">Remove</string>
-    <string name="bag_remove_title">Remove package?</string>
-    <string name="bag_remove_message">Take %1$s offline? New customers will no longer be able to reserve it.</string>
+    <string name="bag_updated">Bag updated.</string>
+    <string name="bag_take_offline">Take offline</string>
+    <string name="bag_take_offline_title">Take bag offline?</string>
+    <string name="bag_take_offline_message">Take %1$s offline? It will be unavailable to buyers and stay in your store history.</string>
+    <string name="bag_put_online">Put online</string>
+    <string name="bag_put_online_title">Put bag back online?</string>
+    <string name="bag_put_online_message">Put %1$s back online?</string>
+    <string name="bag_error_put_online">The bag could not be put back online. Try again.</string>
+    <string name="bag_delete">Delete permanently</string>
+    <string name="bag_delete_title">Delete bag permanently?</string>
+    <string name="bag_delete_message">Delete %1$s from this store? This cannot be undone.</string>
     <string name="bag_offline">Offline</string>
     <string name="bag_list_price">€%1$.2f · Original value €%2$.2f</string>
     <string name="bag_list_quantity">%1$d of %2$d remaining</string>
     <string name="bag_list_pickup">%1$s · %2$s–%3$s</string>
-    <string name="bag_error_load">This package could not be loaded or is offline.</string>
-    <string name="bag_error_list">Could not load this store’s packages.</string>
-    <string name="bag_error_remove">The package could not be taken offline. Try again.</string>
-    <string name="bag_error_manage_permission">Firestore denied the package update. Check that the owner update rule has been published.</string>
+    <string name="bag_error_load">This bag could not be loaded or is offline.</string>
+    <string name="bag_error_list">Could not load this store’s bags.</string>
+    <string name="bag_error_remove">The bag could not be taken offline. Try again.</string>
+    <string name="bag_error_delete">The bag could not be deleted. Try again.</string>
+    <string name="bag_error_manage_permission">Firestore denied this action. Check that the bag permissions have been published.</string>
     <string name="bag_error_reserved_quantity">The total quantity cannot be lower than the amount already reserved.</string>
 </resources>
