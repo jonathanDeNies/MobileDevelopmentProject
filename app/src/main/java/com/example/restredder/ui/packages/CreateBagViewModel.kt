@@ -7,7 +7,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.restredder.R
 import com.example.restredder.data.repository.BagOffer
 import com.example.restredder.data.repository.BagRepository
+import com.example.restredder.data.repository.BagUnavailableException
+import com.example.restredder.data.repository.QuantityBelowReservationsException
 import com.example.restredder.data.repository.StoreUnavailableException
+import com.example.restredder.data.model.Bag
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import java.util.Calendar
@@ -28,6 +31,8 @@ data class BagForm(
 )
 
 data class CreateBagUiState(
+    val isLoading: Boolean = false,
+    val existingBag: Bag? = null,
     val isPublishing: Boolean = false,
     val isPublished: Boolean = false,
     @get:StringRes val errorRes: Int? = null
@@ -35,30 +40,54 @@ data class CreateBagUiState(
 
 class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     private val storeId: String = checkNotNull(savedStateHandle[STORE_ID])
+    private val bagId: String? = savedStateHandle[BAG_ID]
+    val isEditing = bagId != null
     private val repository = BagRepository()
-    private val _uiState = MutableStateFlow(CreateBagUiState())
+    private val _uiState = MutableStateFlow(CreateBagUiState(isLoading = isEditing))
     val uiState = _uiState.asStateFlow()
 
+    init {
+        if (bagId != null) {
+            viewModelScope.launch {
+                try {
+                    _uiState.value = CreateBagUiState(existingBag = repository.getBagForEdit(storeId, bagId))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _uiState.value = CreateBagUiState(errorRes = R.string.bag_error_load)
+                }
+            }
+        }
+    }
+
     fun publish(form: BagForm) {
-        if (_uiState.value.isPublishing || _uiState.value.isPublished) return
+        val state = _uiState.value
+        if (state.isPublishing || state.isPublished || (isEditing && state.existingBag == null)) return
 
         val price = parsePrice(form.price)
         val originalValue = parsePrice(form.originalValue)
         val quantity = form.quantity.trim().toIntOrNull()
         val today = Calendar.getInstance()
-        val start = pickupTimeToday(form.pickupStart, today)
-        val end = pickupTimeToday(form.pickupEnd, today)
+        val existing = state.existingBag
+        val keepPickupWindow = existing != null &&
+            form.pickupStart == existing.pickupStart?.toDate()?.let { minutesOnDate(it, today) } &&
+            form.pickupEnd == existing.pickupEnd?.toDate()?.let { minutesOnDate(it, today) }
+        val start = if (keepPickupWindow) existing?.pickupStart?.toDate()
+            else pickupTimeToday(form.pickupStart, today)
+        val end = if (keepPickupWindow) existing?.pickupEnd?.toDate()
+            else pickupTimeToday(form.pickupEnd, today)
 
         val error = when {
             form.title.isBlank() || form.description.isBlank() -> R.string.bag_error_required
             price == null || originalValue == null || price > originalValue -> R.string.bag_error_price
             quantity == null || quantity <= 0 -> R.string.bag_error_quantity
-            start == null || end == null || !end.after(start) || !end.after(today.time) ->
+            start == null || end == null || !end.after(start) ||
+                (!keepPickupWindow && !end.after(today.time)) ->
                 R.string.bag_error_pickup
             else -> null
         }
         if (error != null) {
-            _uiState.value = CreateBagUiState(errorRes = error)
+            _uiState.value = state.copy(errorRes = error)
             return
         }
 
@@ -72,16 +101,19 @@ class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
             pickupEnd = Timestamp(checkNotNull(end))
         )
 
-        _uiState.value = CreateBagUiState(isPublishing = true)
+        _uiState.value = state.copy(isPublishing = true, errorRes = null)
         viewModelScope.launch {
             try {
-                repository.publish(storeId, offer)
-                _uiState.value = CreateBagUiState(isPublished = true)
+                if (bagId == null) repository.publish(storeId, offer)
+                else repository.update(storeId, bagId, offer)
+                _uiState.value = state.copy(isPublished = true, errorRes = null)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 val errorRes = when {
                     e is StoreUnavailableException -> R.string.bag_error_store
+                    e is BagUnavailableException -> R.string.bag_error_load
+                    e is QuantityBelowReservationsException -> R.string.bag_error_reserved_quantity
                     e is FirebaseFirestoreException -> when (e.code) {
                         FirebaseFirestoreException.Code.PERMISSION_DENIED ->
                             R.string.bag_error_permission
@@ -91,7 +123,7 @@ class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
                     }
                     else -> R.string.bag_error_publish
                 }
-                _uiState.value = CreateBagUiState(errorRes = errorRes)
+                _uiState.value = state.copy(errorRes = errorRes)
             }
         }
     }
@@ -104,11 +136,20 @@ class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     companion object {
         const val STORE_ID = "storeId"
+        const val BAG_ID = "bagId"
         private val PRICE_PATTERN = Regex("[0-9]+([.,][0-9]{1,2})?")
     }
 }
 
 internal const val MINUTES_PER_HOUR = 60
+
+internal fun minutesOnDate(date: Date, day: Calendar = Calendar.getInstance()): Int? {
+    val pickup = (day.clone() as Calendar).apply { time = date }
+    if (pickup.get(Calendar.YEAR) != day.get(Calendar.YEAR) ||
+        pickup.get(Calendar.DAY_OF_YEAR) != day.get(Calendar.DAY_OF_YEAR)
+    ) return null
+    return pickup.get(Calendar.HOUR_OF_DAY) * MINUTES_PER_HOUR + pickup.get(Calendar.MINUTE)
+}
 
 internal fun pickupTimeToday(minutes: Int?, today: Calendar): Date? {
     if (minutes == null || minutes !in 0 until 24 * MINUTES_PER_HOUR) return null

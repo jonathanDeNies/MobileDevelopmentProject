@@ -115,4 +115,22 @@
     <string name="bag_error_permission">Firestore denied a request while publishing. Ask the project administrator to check the store and package permissions.</string>
     <string name="bag_error_publish">The package could not be published. Try again.</string>
     <string name="bag_published">Package published.</string>
+    <string name="store_bags_title">Manage packages</string>
+    <string name="store_bags_empty">This store has no packages yet.</string>
+    <string name="bag_edit">Edit package</string>
+    <string name="bag_save_changes">Save changes</string>
+    <string name="bag_edit_pickup_hint">Keep the existing pickup window or choose new times for today.</string>
+    <string name="bag_updated">Package updated.</string>
+    <string name="bag_remove">Remove</string>
+    <string name="bag_remove_title">Remove package?</string>
+    <string name="bag_remove_message">Take %1$s offline? New customers will no longer be able to reserve it.</string>
+    <string name="bag_offline">Offline</string>
+    <string name="bag_list_price">€%1$.2f · Original value €%2$.2f</string>
+    <string name="bag_list_quantity">%1$d of %2$d remaining</string>
+    <string name="bag_list_pickup">%1$s · %2$s–%3$s</string>
+    <string name="bag_error_load">This package could not be loaded or is offline.</string>
+    <string name="bag_error_list">Could not load this store’s packages.</string>
+    <string name="bag_error_remove">The package could not be taken offline. Try again.</string>
+    <string name="bag_error_manage_permission">Firestore denied the package update. Check that the owner update rule has been published.</string>
+    <string name="bag_error_reserved_quantity">The total quantity cannot be lower than the amount already reserved.</string>
 </resources>

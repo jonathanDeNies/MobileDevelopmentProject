@@ -1,10 +1,15 @@
 package com.example.restredder.data.repository
 
+import com.example.restredder.data.model.Bag
 import com.example.restredder.data.model.Store
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.GeoPoint
+import com.google.firebase.firestore.Source
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
 data class BagOffer(
@@ -18,15 +23,75 @@ data class BagOffer(
 )
 
 class StoreUnavailableException : Exception()
+class BagUnavailableException : Exception()
+class QuantityBelowReservationsException : Exception()
 
 class BagRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
+    private val bags = firestore.collection("bags")
+
+    suspend fun getOwnedStore(storeId: String): Store {
+        val uid = auth.currentUser?.uid ?: throw StoreUnavailableException()
+        val store = firestore.collection("stores").document(storeId)
+            .get(Source.SERVER).await().toObject(Store::class.java)
+        if (store == null || store.ownerId != uid) throw StoreUnavailableException()
+        return store
+    }
+
+    fun observeStoreBags(storeId: String): Flow<List<Bag>> = callbackFlow {
+        val listener = bags.whereEqualTo("storeId", storeId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                trySend(snapshot?.toObjects(Bag::class.java).orEmpty().sortedBy { it.pickupStart })
+            }
+        awaitClose { listener.remove() }
+    }
+
+    suspend fun getBagForEdit(storeId: String, bagId: String): Bag {
+        getOwnedStore(storeId)
+        val bag = bags.document(bagId).get(Source.SERVER).await().toObject(Bag::class.java)
+        if (bag == null || bag.storeId != storeId || !bag.active) throw BagUnavailableException()
+        return bag
+    }
+
+    suspend fun update(storeId: String, bagId: String, offer: BagOffer) {
+        updateOwnedBag(storeId, bagId) { bag ->
+            val reserved = bag.quantityTotal - bag.quantityLeft
+            if (offer.quantity < reserved) throw QuantityBelowReservationsException()
+            offerFields(offer) + ("quantityLeft" to (offer.quantity - reserved))
+        }
+    }
+
+    suspend fun takeOffline(storeId: String, bagId: String) {
+        updateOwnedBag(storeId, bagId) { mapOf("active" to false) }
+    }
+
+    private suspend fun updateOwnedBag(
+        storeId: String,
+        bagId: String,
+        changes: (Bag) -> Map<String, Any>
+    ) {
+        val uid = auth.currentUser?.uid ?: throw StoreUnavailableException()
+        val storeRef = firestore.collection("stores").document(storeId)
+        val bagRef = bags.document(bagId)
+        firestore.runTransaction { transaction ->
+            val store = transaction.get(storeRef).toObject(Store::class.java)
+            if (store == null || store.ownerId != uid) throw StoreUnavailableException()
+            val bag = transaction.get(bagRef).toObject(Bag::class.java)
+            if (bag == null || bag.storeId != storeId || !bag.active) throw BagUnavailableException()
+            transaction.update(bagRef, changes(bag))
+        }.await()
+    }
+
     suspend fun publish(storeId: String, offer: BagOffer) {
         val uid = auth.currentUser?.uid ?: throw StoreUnavailableException()
         val storeRef = firestore.collection("stores").document(storeId)
-        val bagRef = firestore.collection("bags").document()
+        val bagRef = bags.document()
 
         firestore.runTransaction { transaction ->
             val store = transaction.get(storeRef).toObject(Store::class.java)
@@ -34,21 +99,24 @@ class BagRepository(
 
             transaction.set(
                 bagRef,
-                mapOf(
+                offerFields(offer) + mapOf(
                     "storeId" to storeId,
                     "storeName" to store.name,
-                    "title" to offer.title,
-                    "description" to offer.description,
-                    "price" to offer.price,
-                    "originalValue" to offer.originalValue,
-                    "quantityTotal" to offer.quantity,
                     "quantityLeft" to offer.quantity,
-                    "pickupStart" to offer.pickupStart,
-                    "pickupEnd" to offer.pickupEnd,
                     "location" to GeoPoint(store.latitude, store.longitude),
                     "active" to true
                 )
             )
         }.await()
     }
+
+    private fun offerFields(offer: BagOffer): Map<String, Any> = mapOf(
+        "title" to offer.title,
+        "description" to offer.description,
+        "price" to offer.price,
+        "originalValue" to offer.originalValue,
+        "quantityTotal" to offer.quantity,
+        "pickupStart" to offer.pickupStart,
+        "pickupEnd" to offer.pickupEnd
+    )
 }

@@ -1,6 +1,7 @@
 package com.example.restredder.ui.store
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +59,7 @@ import com.example.restredder.ui.components.Base64Image
 fun MyStoresScreen(
     onBack: () -> Unit,
     onAddStore: () -> Unit,
-    onPublishBag: (String) -> Unit,
+    onStoreClick: (String) -> Unit,
     viewModel: MyStoresViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -122,7 +123,7 @@ fun MyStoresScreen(
                     items(uiState.stores, key = { it.id }) { store ->
                         StoreCard(
                             store = store,
-                            onPublishBag = { onPublishBag(store.id) },
+                            onClick = { onStoreClick(store.id) },
                             onDeleteClick = { viewModel.onDeleteClick(store) }
                         )
                     }
@@ -201,7 +202,7 @@ private fun DeleteStoreDialog(
 @Composable
 private fun StoreCard(
     store: Store,
-    onPublishBag: () -> Unit,
+    onClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     Card(
@@ -209,7 +210,7 @@ private fun StoreCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         if (store.photoBase64.isNotBlank()) {
             Base64Image(
@@ -272,8 +273,8 @@ private fun StoreCard(
                 )
             }
 
-            TextButton(onClick = onPublishBag) {
-                Text(stringResource(R.string.publish_bag_title))
+            TextButton(onClick = onClick) {
+                Text(stringResource(R.string.store_bags_title))
             }
         }
     }

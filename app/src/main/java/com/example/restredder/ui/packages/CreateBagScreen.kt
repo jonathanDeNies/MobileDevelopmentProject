@@ -57,11 +57,28 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
     var quantity by rememberSaveable { mutableStateOf("") }
     var pickupStart by rememberSaveable { mutableStateOf<Int?>(null) }
     var pickupEnd by rememberSaveable { mutableStateOf<Int?>(null) }
+    var initialized by rememberSaveable { mutableStateOf(false) }
+    val action = if (viewModel.isEditing) R.string.bag_edit else R.string.publish_bag_title
+
+    LaunchedEffect(state.existingBag) {
+        val bag = state.existingBag
+        if (!initialized && bag != null) {
+            title = bag.title
+            description = bag.description
+            price = java.math.BigDecimal.valueOf(bag.price).stripTrailingZeros().toPlainString()
+            originalValue = java.math.BigDecimal.valueOf(bag.originalValue).stripTrailingZeros().toPlainString()
+            quantity = bag.quantityTotal.toString()
+            pickupStart = bag.pickupStart?.toDate()?.let { minutesOnDate(it) }
+            pickupEnd = bag.pickupEnd?.toDate()?.let { minutesOnDate(it) }
+            initialized = true
+        }
+    }
 
     BackHandler(enabled = state.isPublishing) {}
     LaunchedEffect(state.isPublished) {
         if (state.isPublished) {
-            Toast.makeText(context, R.string.bag_published, Toast.LENGTH_SHORT).show()
+            val message = if (viewModel.isEditing) R.string.bag_updated else R.string.bag_published
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             onBack()
         }
     }
@@ -70,7 +87,7 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.publish_bag_title)) },
+                title = { Text(stringResource(action)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !state.isPublishing) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
@@ -88,6 +105,14 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (state.isLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                return@Column
+            }
+            if (viewModel.isEditing && !initialized) {
+                state.errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                return@Column
+            }
             val enabled = !state.isPublishing
             BagField(R.string.bag_title, title, { title = it }, enabled)
             BagField(R.string.bag_description, description, { description = it }, enabled, multiline = true)
@@ -97,7 +122,9 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
                 KeyboardType.Decimal
             )
             BagField(R.string.bag_quantity, quantity, { quantity = it }, enabled, KeyboardType.Number)
-            Text(stringResource(R.string.bag_pickup_hint), style = MaterialTheme.typography.bodyMedium)
+            val pickupHint = if (viewModel.isEditing) R.string.bag_edit_pickup_hint
+                else R.string.bag_pickup_hint
+            Text(stringResource(pickupHint), style = MaterialTheme.typography.bodyMedium)
             PickupTimeButton(
                 label = R.string.bag_pickup_start,
                 minutes = pickupStart,
@@ -135,10 +162,13 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
                         )
                     )
                 },
-                enabled = enabled && pickupStart != null && pickupEnd != null,
+                enabled = enabled && (
+                    (pickupStart != null && pickupEnd != null) ||
+                        (viewModel.isEditing && pickupStart == null && pickupEnd == null)
+                    ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(stringResource(R.string.publish_bag_title))
+                Text(stringResource(if (viewModel.isEditing) R.string.bag_save_changes else action))
             }
         }
     }

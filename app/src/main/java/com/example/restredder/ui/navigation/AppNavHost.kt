@@ -21,7 +21,9 @@ import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_LONGITUDE
 import com.example.restredder.ui.packages.AvailablePackagesScreen
 import com.example.restredder.ui.packages.CreateBagScreen
+import com.example.restredder.ui.packages.CreateBagViewModel.Companion.BAG_ID
 import com.example.restredder.ui.packages.CreateBagViewModel.Companion.STORE_ID
+import com.example.restredder.ui.packages.StoreBagsScreen
 import com.example.restredder.ui.store.CreateStoreScreen
 import com.example.restredder.ui.store.CreateStoreViewModel
 import com.example.restredder.ui.store.MyStoresScreen
@@ -35,10 +37,15 @@ object Routes {
     const val MY_STORES = "my_stores"
     const val CREATE_STORE = "create_store"
     const val CREATE_BAG = "create_bag/{$STORE_ID}"
+    const val STORE_BAGS = "store_bags/{$STORE_ID}"
+    const val EDIT_BAG = "edit_bag/{$STORE_ID}/{$BAG_ID}"
     const val LOCATION_PICKER =
         "location_picker?$ARG_LATITUDE={$ARG_LATITUDE}&$ARG_LONGITUDE={$ARG_LONGITUDE}&$ARG_ADDRESS={$ARG_ADDRESS}"
 
     fun createBag(storeId: String) = "create_bag/${Uri.encode(storeId)}"
+    fun storeBags(storeId: String) = "store_bags/${Uri.encode(storeId)}"
+    fun editBag(storeId: String, bagId: String) =
+        "edit_bag/${Uri.encode(storeId)}/${Uri.encode(bagId)}"
 
     fun locationPicker(current: PlaceResult?): String =
         if (current == null) {
@@ -115,8 +122,30 @@ fun AppNavHost(
             MyStoresScreen(
                 onBack = { navController.popBackStack() },
                 onAddStore = { navController.navigate(Routes.CREATE_STORE) },
-                onPublishBag = { storeId -> navController.navigate(Routes.createBag(storeId)) }
+                onStoreClick = { storeId -> navController.navigate(Routes.storeBags(storeId)) }
             )
+        }
+
+        composable(
+            route = Routes.STORE_BAGS,
+            arguments = listOf(navArgument(STORE_ID) { type = NavType.StringType })
+        ) { entry ->
+            val storeId = checkNotNull(entry.arguments?.getString(STORE_ID))
+            StoreBagsScreen(
+                onBack = { navController.popBackStack() },
+                onAdd = { navController.navigate(Routes.createBag(storeId)) },
+                onEdit = { bagId -> navController.navigate(Routes.editBag(storeId, bagId)) }
+            )
+        }
+
+        composable(
+            route = Routes.EDIT_BAG,
+            arguments = listOf(
+                navArgument(STORE_ID) { type = NavType.StringType },
+                navArgument(BAG_ID) { type = NavType.StringType }
+            )
+        ) {
+            CreateBagScreen(onBack = { navController.popBackStack() })
         }
 
         composable(
