@@ -22,7 +22,7 @@
 *.rar
 
 # Keep the Gradle wrapper jar (required by gradlew)
-!gradle/wrapper/gradle-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
 
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
@@ -35,8 +35,8 @@ replay_pid*
 # ===== Kotlin repo .gitignore =====
 
 .DS_Store
-.idea/shelf
-.idea/caches/
+**/.idea/shelf
+**/.idea/caches/
 /confluence/target
 /dependencies/repo
 /android.tests.dependencies
@@ -65,30 +65,30 @@ build/
 !/third-party/java8-annotations/org/chromium/build
 *.iml
 !**/testData/**/*.iml
-.idea/artifacts
-.idea/remote-targets.xml
-.idea/libraries/Gradle*.xml
-.idea/libraries/Maven*.xml
-.idea/modules
-.idea/runConfigurations/JPS_*.xml
-.idea/runConfigurations/_JPS_*.xml
-.idea/runConfigurations/_FP_*.xml
-.idea/runConfigurations/_MT_*.xml
-.idea/libraries
-.idea/modules.xml
-.idea/gradle.xml
-.idea/compiler.xml
-.idea/inspectionProfiles/*
-!.idea/inspectionProfiles/idea_default.xml
-.idea/.name
-.idea/jarRepositories.xml
-.idea/csv-plugin.xml
-.idea/libraries-with-intellij-classes.xml
-.idea/misc.xml
-.idea/protoeditor.xml
-.idea/uiDesigner.xml
-.idea/copilot.data.migration.*.xml
-.idea/junie.xml
+**/.idea/artifacts
+**/.idea/remote-targets.xml
+**/.idea/libraries/Gradle*.xml
+**/.idea/libraries/Maven*.xml
+**/.idea/modules
+**/.idea/runConfigurations/JPS_*.xml
+**/.idea/runConfigurations/_JPS_*.xml
+**/.idea/runConfigurations/_FP_*.xml
+**/.idea/runConfigurations/_MT_*.xml
+**/.idea/libraries
+**/.idea/modules.xml
+**/.idea/gradle.xml
+**/.idea/compiler.xml
+**/.idea/inspectionProfiles/*
+!**/.idea/inspectionProfiles/idea_default.xml
+**/.idea/.name
+**/.idea/jarRepositories.xml
+**/.idea/csv-plugin.xml
+**/.idea/libraries-with-intellij-classes.xml
+**/.idea/misc.xml
+**/.idea/protoeditor.xml
+**/.idea/uiDesigner.xml
+**/.idea/copilot.data.migration.*.xml
+**/.idea/junie.xml
 node_modules/
 .rpt2_cache/
 local.properties
@@ -101,7 +101,7 @@ kotlin-ide/
 # .kotlin/ (already listed above)
 .teamcity/
 .npmrc
-/.idea/AndroidProjectSystem.xml
+**/.idea/AndroidProjectSystem.xml
 **/.junie/memory/
 **/.junie/plans/
 .output
