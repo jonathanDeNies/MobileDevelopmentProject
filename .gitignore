@@ -1,3 +1,5 @@
+# ===== Existing .gitignore =====
+
 # Compiled class file
 *.class
 
@@ -19,9 +21,121 @@
 *.tar.gz
 *.rar
 
+# Keep the Gradle wrapper jar (required by gradlew)
+!gradle/wrapper/gradle-wrapper.jar
+
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
 
 # Kotlin Gradle plugin data, see https://kotlinlang.org/docs/whatsnew20.html#new-directory-for-kotlin-data-in-gradle-projects
 .kotlin/
+
+
+# ===== Kotlin repo .gitignore =====
+
+.DS_Store
+.idea/shelf
+.idea/caches/
+/confluence/target
+/dependencies/repo
+/android.tests.dependencies
+/dependencies/android.tests.dependencies
+/dist
+/local
+/gh-pages
+/ideaSDK
+/clionSDK
+/android-studio/sdk
+out/
+/tmp
+/intellij
+workspace.xml
+*.versionsBackup
+/idea/testData/debugger/tinyApp/classes*
+/jps-plugin/testData/kannotator
+/js/js.translator/testData/out/
+/js/js.translator/testData/out-min/
+/js/js.translator/testData/out-pir/
+.gradle/
+build/
+!**/src/**/build
+!**/test/**/build
+!**/tests-gen/**/build
+!/third-party/java8-annotations/org/chromium/build
+*.iml
+!**/testData/**/*.iml
+.idea/artifacts
+.idea/remote-targets.xml
+.idea/libraries/Gradle*.xml
+.idea/libraries/Maven*.xml
+.idea/modules
+.idea/runConfigurations/JPS_*.xml
+.idea/runConfigurations/_JPS_*.xml
+.idea/runConfigurations/_FP_*.xml
+.idea/runConfigurations/_MT_*.xml
+.idea/libraries
+.idea/modules.xml
+.idea/gradle.xml
+.idea/compiler.xml
+.idea/inspectionProfiles/*
+!.idea/inspectionProfiles/idea_default.xml
+.idea/.name
+.idea/jarRepositories.xml
+.idea/csv-plugin.xml
+.idea/libraries-with-intellij-classes.xml
+.idea/misc.xml
+.idea/protoeditor.xml
+.idea/uiDesigner.xml
+.idea/copilot.data.migration.*.xml
+.idea/junie.xml
+node_modules/
+.rpt2_cache/
+local.properties
+buildSrcTmp/
+distTmp/
+outTmp/
+/test.output
+/kotlin-native/dist
+kotlin-ide/
+# .kotlin/ (already listed above)
+.teamcity/
+.npmrc
+/.idea/AndroidProjectSystem.xml
+**/.junie/memory/
+**/.junie/plans/
+.output
+.claude/local.md
+.claude/CLAUDE.md
+.claude/settings.local.json
+**/xcuserdata
+.test-federation.*
+gradle-user-home/
+__pycache__/
+*.pyc
+
+
+# ===== Additions =====
+
+# Secrets
+.env
+.env.*
+
+# Logs
+/logs/
+
+# VS Code
+.vscode/
+
+# Eclipse
+bin/
+.project
+.classpath
+.settings/
+
+# Editor temp files
+*.swp
+*~
+
+# Windows
+Thumbs.db
