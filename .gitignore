@@ -139,3 +139,6 @@ bin/
 
 # Windows
 Thumbs.db
+
+# Android Studio per-machine run target
+.idea/deploymentTargetSelector.xml

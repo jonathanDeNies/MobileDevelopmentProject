@@ -6,7 +6,7 @@ Android-app die voedseloverschotten redt: handelaars bieden verrassingspakketten
 
 Projectopdracht **Mobile Development** · Toegepaste Informatica · 2026-2027
 -
-##- Functionaliteit
+## Functionaliteit
 
 **Account (beide rollen):** registreren met rolkeuze (klant/handelaar), in- en uitloggen, duidelijke foutmeldingen, wachtwoord vergeten.
 
