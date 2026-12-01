@@ -66,6 +66,7 @@ class MyOrdersRepository(
         status = status,
         createdAtMillis = createdAt?.toDate()?.time,
         pickupStartMillis = pickupStart?.toDate()?.time,
-        pickupEndMillis = pickupEnd?.toDate()?.time
+        pickupEndMillis = pickupEnd?.toDate()?.time,
+        pickupCode = pickupCode
     )
 }

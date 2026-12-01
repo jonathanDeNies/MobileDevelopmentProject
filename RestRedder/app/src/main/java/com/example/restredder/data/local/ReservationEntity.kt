@@ -18,5 +18,7 @@ data class ReservationEntity(
     val createdAtMillis: Long?,
     // Null for reservations made before the pickup window was saved on them.
     val pickupStartMillis: Long?,
-    val pickupEndMillis: Long?
+    val pickupEndMillis: Long?,
+    // Null for reservations made before pickup codes existed.
+    val pickupCode: String?
 )

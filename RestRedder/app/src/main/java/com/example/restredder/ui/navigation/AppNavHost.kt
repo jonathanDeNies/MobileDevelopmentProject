@@ -212,7 +212,8 @@ fun AppNavHost(
                             popUpTo(Routes.HOME)
                         }
                     }
-                }
+                },
+                onOpenOrders = { navController.navigate(Routes.MY_ORDERS) }
             )
         }
 

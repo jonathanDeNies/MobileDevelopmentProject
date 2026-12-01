@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.ShoppingBag
@@ -32,23 +33,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -60,47 +55,32 @@ import com.example.restredder.R
 import com.example.restredder.data.model.Bag
 import com.example.restredder.ui.components.Base64Image
 import com.example.restredder.ui.components.MapPicker
-import kotlinx.coroutines.launch
+import com.example.restredder.ui.components.PickupCodeCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BagDetailScreen(
     onBack: () -> Unit,
     onSoldOut: () -> Unit,
+    onOpenOrders: () -> Unit,
     viewModel: BagDetailViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
-
-    val reservedQuantity = state.reserve.reservedQuantity
-    LaunchedEffect(reservedQuantity) {
-        if (reservedQuantity == null) return@LaunchedEffect
-        val title = state.bag?.title.orEmpty()
-        val message = resources.getQuantityString(
-            R.plurals.reserve_success, reservedQuantity, reservedQuantity, title
-        )
-        // Own scope: clearing the event below must not cancel the snackbar.
-        scope.launch { snackbarHostState.showSnackbar(message) }
-        viewModel.onReservedMessageShown()
-    }
 
     val bag = state.bag
     val canReserve = !state.isLoading && !state.loadFailed && !state.isUnavailable &&
-        !state.showLastBagsDialog && bag != null
-    val lastBagsQuantity = state.lastBagsQuantity
-    if (lastBagsQuantity != null) {
-        AlertDialog(
-            onDismissRequest = {},
-            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-            title = { Text(stringResource(R.string.last_bags_title)) },
-            text = {
-                Text(stringResource(R.string.last_bags_message, lastBagsQuantity, bag?.title.orEmpty()))
+        !state.showReservedDialog && bag != null
+    val reserved = state.reserved
+    if (reserved != null) {
+        ReservedDialog(
+            info = reserved,
+            bag = bag,
+            onOpenOrders = {
+                viewModel.dismissReserved()
+                onOpenOrders()
             },
-            confirmButton = {
-                TextButton(onClick = onSoldOut) { Text(stringResource(R.string.sold_out_ok)) }
-            }
+            onDone = viewModel::dismissReserved,
+            onLastBagsOk = onSoldOut
         )
     } else if (state.showSoldOutDialog && bag != null) {
         AlertDialog(
@@ -125,7 +105,6 @@ fun BagDetailScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (canReserve) {
                 Surface(tonalElevation = 3.dp) {
@@ -150,8 +129,8 @@ fun BagDetailScreen(
             )
         }
     ) { padding ->
-        // Blurred behind the sold-out and last-bags popups.
-        val blurred = state.showSoldOutDialog || state.showLastBagsDialog
+        // Blurred behind the sold-out and pickup code popups.
+        val blurred = state.showSoldOutDialog || state.showReservedDialog
         Box(
             Modifier.padding(padding).fillMaxSize()
                 .then(if (blurred) Modifier.blur(8.dp) else Modifier)
@@ -176,6 +155,59 @@ fun BagDetailScreen(
             }
         }
     }
+}
+
+/**
+ * Shown right after reserving, with the code to show in the store.
+ * The customer who took the last bags goes back to the list with OK.
+ */
+@Composable
+private fun ReservedDialog(
+    info: ReservedInfo,
+    bag: Bag?,
+    onOpenOrders: () -> Unit,
+    onDone: () -> Unit,
+    onLastBagsOk: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        icon = { Icon(Icons.Outlined.ConfirmationNumber, null, tint = MaterialTheme.colorScheme.tertiary) },
+        title = {
+            Text(stringResource(if (info.lastBags) R.string.last_bags_title else R.string.reserved_title))
+        },
+        text = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    stringResource(R.string.reserved_message, info.quantity, bag?.title.orEmpty()),
+                    textAlign = TextAlign.Center
+                )
+                PickupCodeCard(info.pickupCode)
+                if (bag != null) BagPickupWindow(bag)
+                Text(
+                    stringResource(R.string.reserved_find_in_orders),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        },
+        confirmButton = {
+            if (info.lastBags) {
+                TextButton(onClick = onLastBagsOk) { Text(stringResource(R.string.sold_out_ok)) }
+            } else {
+                TextButton(onClick = onDone) { Text(stringResource(R.string.reserved_done)) }
+            }
+        },
+        dismissButton = {
+            if (!info.lastBags) {
+                TextButton(onClick = onOpenOrders) { Text(stringResource(R.string.my_orders_button)) }
+            }
+        }
+    )
 }
 
 @Composable

@@ -38,17 +38,25 @@ data class BagDetailUiState(
     val reserve: ReserveUiState = ReserveUiState(),
     // Still online and in its pickup window, but every bag is reserved.
     val isSoldOut: Boolean = false,
-    // Set when this customer reserved the last bags: they get their own popup, not "sold out".
-    val lastBagsQuantity: Int? = null
+    // Set after a successful reservation: the popup with the pickup code.
+    val reserved: ReservedInfo? = null
 ) {
+    // Waits until the pickup code popup is closed.
     val showSoldOutDialog: Boolean
-        get() = isSoldOut && lastBagsQuantity == null && !reserve.isReserving
-    val showLastBagsDialog: Boolean get() = lastBagsQuantity != null
+        get() = isSoldOut && reserved == null && !reserve.isReserving
+    val showReservedDialog: Boolean get() = reserved != null
 
     // The store's current position; falls back to the copy on the bag.
     val storeLatitude: Double? get() = store?.latitude ?: bag?.location?.latitude
     val storeLongitude: Double? get() = store?.longitude ?: bag?.location?.longitude
 }
+
+data class ReservedInfo(
+    val quantity: Int,
+    val pickupCode: String,
+    // This customer took the last bags: OK goes back to the list instead of "sold out".
+    val lastBags: Boolean
+)
 
 data class ReserveUiState(
     val isSheetOpen: Boolean = false,
@@ -56,9 +64,7 @@ data class ReserveUiState(
     val isReserving: Boolean = false,
     // True when someone else reserved and the chosen amount had to be lowered.
     val quantityLowered: Boolean = false,
-    @StringRes val errorRes: Int? = null,
-    // Set after a successful reservation, cleared once the snackbar is shown.
-    val reservedQuantity: Int? = null
+    @StringRes val errorRes: Int? = null
 )
 
 class BagDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
@@ -157,15 +163,9 @@ class BagDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         _uiState.update { it.copy(reserve = reserve.copy(isReserving = true, errorRes = null)) }
         viewModelScope.launch {
             try {
-                val quantityLeft = reservationRepository.reserve(bagId, reserve.quantity)
-                _uiState.update {
-                    if (quantityLeft == 0) {
-                        // The popup replaces the snackbar for the last buyer.
-                        it.copy(reserve = ReserveUiState(), lastBagsQuantity = reserve.quantity)
-                    } else {
-                        it.copy(reserve = ReserveUiState(reservedQuantity = reserve.quantity))
-                    }
-                }
+                val result = reservationRepository.reserve(bagId, reserve.quantity)
+                val info = ReservedInfo(reserve.quantity, result.pickupCode, lastBags = result.quantityLeft == 0)
+                _uiState.update { it.copy(reserve = ReserveUiState(), reserved = info) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -176,8 +176,8 @@ class BagDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         }
     }
 
-    fun onReservedMessageShown() {
-        _uiState.update { it.copy(reserve = it.reserve.copy(reservedQuantity = null)) }
+    fun dismissReserved() {
+        _uiState.update { it.copy(reserved = null) }
     }
 
     @StringRes

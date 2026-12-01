@@ -33,7 +33,11 @@
     <string name="sold_out_message">All bags of %1$s have just been reserved.</string>
     <string name="sold_out_ok">OK</string>
     <string name="last_bags_title">You got the last bags</string>
-    <string name="last_bags_message">Your reservation for %1$d × %2$s is confirmed.</string>
+    <string name="reserved_title">Reservation confirmed</string>
+    <string name="reserved_message">Show this code in the store when you pick up %1$d × %2$s.</string>
+    <string name="reserved_find_in_orders">You\'ll also find it in My orders.</string>
+    <string name="reserved_done">Done</string>
+    <string name="pickup_code_label">Pickup code</string>
     <string name="home_available_packages_description">Surprise bags near you</string>
     <string name="home_map_description">Stores around you</string>
     <string name="home_my_orders_description">Your reservations</string>
@@ -77,10 +81,6 @@
     <plurals name="reserve_confirm">
         <item quantity="one">Reserve %1$d bag</item>
         <item quantity="other">Reserve %1$d bags</item>
-    </plurals>
-    <plurals name="reserve_success">
-        <item quantity="one">Reserved %1$d × %2$s</item>
-        <item quantity="other">Reserved %1$d × %2$s</item>
     </plurals>
     <string name="reserve_quantity_lowered">Someone else just reserved. Your amount was lowered to what\'s left.</string>
     <string name="reserve_error_not_enough">Not enough bags left for this amount. Choose fewer and try again.</string>

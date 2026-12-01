@@ -18,7 +18,9 @@ data class Reservation(
     val createdAt: Timestamp? = null,
     // Copied from the bag, so My orders can show the pickup time offline.
     val pickupStart: Timestamp? = null,
-    val pickupEnd: Timestamp? = null
+    val pickupEnd: Timestamp? = null,
+    // Null for reservations made before pickup codes existed.
+    val pickupCode: String? = null
 ) {
     companion object {
         const val STATUS_RESERVED = "reserved"

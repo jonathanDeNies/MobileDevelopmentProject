@@ -1,6 +1,7 @@
 package com.example.restredder.data.repository
 
 import com.example.restredder.data.model.Bag
+import com.example.restredder.data.model.PickupCode
 import com.example.restredder.data.model.Reservation
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -19,6 +20,12 @@ class ReservationNotCancellableException : Exception()
 /** Cancelling is only possible before the pickup window starts. */
 class PickupStartedException : Exception()
 
+/** No free pickup code was found after a few tries (practically never happens). */
+class PickupCodeUnavailableException : Exception()
+
+/** A new reservation: how many bags are left, and the code to show in the store. */
+data class ReserveResult(val quantityLeft: Int, val pickupCode: String)
+
 class ReservationRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
@@ -26,12 +33,15 @@ class ReservationRepository(
     private val bags = firestore.collection("bags")
     private val reservations = firestore.collection("reservations")
 
+    // One document per code in use, so two reservations can never get the same code.
+    private val pickupCodes = firestore.collection("pickupCodes")
+
     /**
      * Reserves [quantity] bags. The transaction reads the latest count, so two customers
      * reserving at the same time can never take more bags than there are.
-     * Returns how many bags are left afterwards.
+     * It also claims a free pickup code. Returns how many bags are left and the code.
      */
-    suspend fun reserve(bagId: String, quantity: Int): Int {
+    suspend fun reserve(bagId: String, quantity: Int): ReserveResult {
         val uid = auth.currentUser?.uid ?: throw NotSignedInException()
         val bagRef = bags.document(bagId)
         val reservationRef = reservations.document()
@@ -48,6 +58,14 @@ class ReservationRepository(
                 throw NotEnoughBagsException(bag.quantityLeft)
             }
 
+            // Find a free code. All reads must come before the writes.
+            var code: String
+            var attempts = 0
+            do {
+                if (++attempts > MAX_CODE_ATTEMPTS) throw PickupCodeUnavailableException()
+                code = PickupCode.generate()
+            } while (transaction.get(pickupCodes.document(code)).exists())
+
             // The security rules check that this reservation matches the lowered count.
             transaction.update(
                 bagRef,
@@ -55,6 +73,11 @@ class ReservationRepository(
                     "quantityLeft" to bag.quantityLeft - quantity,
                     "lastReservationId" to reservationRef.id
                 )
+            )
+            // The security rules check that the claimed code and the reservation match.
+            transaction.set(
+                pickupCodes.document(code),
+                mapOf("reservationId" to reservationRef.id, "storeId" to bag.storeId)
             )
             transaction.set(
                 reservationRef,
@@ -69,10 +92,11 @@ class ReservationRepository(
                     "status" to Reservation.STATUS_RESERVED,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "pickupStart" to bag.pickupStart,
-                    "pickupEnd" to bag.pickupEnd
+                    "pickupEnd" to bag.pickupEnd,
+                    "pickupCode" to code
                 )
             )
-            bag.quantityLeft - quantity
+            ReserveResult(bag.quantityLeft - quantity, code)
         }.await()
     }
 
@@ -113,6 +137,8 @@ class ReservationRepository(
                     "cancelledAt" to FieldValue.serverTimestamp()
                 )
             )
+            // Frees the code, so a later reservation can get it.
+            reservation.pickupCode?.let { transaction.delete(pickupCodes.document(it)) }
             if (giveBagsBack) {
                 // Increment instead of read + write: customers can't read a bag that's offline.
                 transaction.update(
@@ -124,5 +150,9 @@ class ReservationRepository(
                 )
             }
         }.await()
+    }
+
+    private companion object {
+        const val MAX_CODE_ATTEMPTS = 5
     }
 }
