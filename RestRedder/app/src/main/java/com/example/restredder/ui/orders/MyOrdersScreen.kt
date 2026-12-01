@@ -1,6 +1,7 @@
 package com.example.restredder.ui.orders
 
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,18 +28,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,6 +73,7 @@ fun MyOrdersScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    var selectedTab by rememberSaveable { mutableStateOf(OrdersTab.ACTIVE) }
 
     val messageRes = state.messageRes
     LaunchedEffect(messageRes) {
@@ -96,53 +103,108 @@ fun MyOrdersScreen(
             )
         }
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
-            when {
-                state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (state.isOffline) {
-                        item(key = "offline") { OfflineBanner() }
-                    }
-                    if (state.isEmpty) {
-                        item(key = "empty") {
-                            Text(
-                                stringResource(R.string.my_orders_empty),
-                                modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    if (state.active.isNotEmpty()) {
-                        item(key = "active_header") { SectionHeader(R.string.my_orders_active) }
-                        items(state.active, key = { it.order.id }) { item ->
-                            OrderCard(
-                                item = item,
-                                isActive = true,
-                                isCancelling = state.cancellingId == item.order.id,
-                                onCancel = { viewModel.askCancel(item.order) }
-                            )
-                        }
-                    }
-                    if (state.past.isNotEmpty()) {
-                        item(key = "past_header") { SectionHeader(R.string.my_orders_past) }
-                        items(state.past, key = { it.order.id }) { item ->
-                            OrderCard(item = item, isActive = false, isCancelling = false, onCancel = {})
-                        }
-                    }
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            if (state.isLoading) {
+                Box(Modifier.fillMaxSize()) {
+                    CircularProgressIndicator(Modifier.align(Alignment.Center))
                 }
+                return@Column
+            }
+            if (state.isOffline) {
+                OfflineBanner(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+            }
+            OrdersTabRow(selectedTab, onSelect = { selectedTab = it })
+            OrdersList(
+                tab = selectedTab,
+                state = state,
+                onCancel = viewModel::askCancel
+            )
+        }
+    }
+}
+
+/** The tabs, left to right. The screen opens on [ACTIVE]. */
+private enum class OrdersTab(@StringRes val labelRes: Int, @StringRes val emptyRes: Int) {
+    ALL(R.string.my_orders_tab_all, R.string.my_orders_empty),
+    ACTIVE(R.string.my_orders_active, R.string.my_orders_empty_active),
+    PAST(R.string.my_orders_past, R.string.my_orders_empty_past),
+    CANCELLED(R.string.my_orders_tab_cancelled, R.string.my_orders_empty_cancelled)
+}
+
+@Composable
+private fun OrdersTabRow(selected: OrdersTab, onSelect: (OrdersTab) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    PrimaryTabRow(
+        selectedTabIndex = selected.ordinal,
+        containerColor = colors.background
+    ) {
+        OrdersTab.entries.forEach { tab ->
+            Tab(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                selectedContentColor = colors.primary,
+                unselectedContentColor = colors.onSurfaceVariant,
+                text = { Text(stringResource(tab.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun OrdersList(tab: OrdersTab, state: MyOrdersUiState, onCancel: (ReservationEntity) -> Unit) {
+    val isEmpty = when (tab) {
+        OrdersTab.ALL -> state.isEmpty
+        OrdersTab.ACTIVE -> state.active.isEmpty()
+        OrdersTab.PAST -> state.past.isEmpty()
+        OrdersTab.CANCELLED -> state.cancelled.isEmpty()
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (isEmpty) {
+            item(key = "empty") {
+                Text(
+                    stringResource(tab.emptyRes),
+                    modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            return@LazyColumn
+        }
+        val showActive = tab == OrdersTab.ALL || tab == OrdersTab.ACTIVE
+        if (showActive && state.active.isNotEmpty()) {
+            if (tab == OrdersTab.ALL) item(key = "active_header") { SectionHeader(R.string.my_orders_active) }
+            items(state.active, key = { it.order.id }) { item ->
+                OrderCard(
+                    item = item,
+                    isActive = true,
+                    isCancelling = state.cancellingId == item.order.id,
+                    onCancel = { onCancel(item.order) }
+                )
+            }
+        }
+        val others = when (tab) {
+            OrdersTab.ALL -> state.earlier
+            OrdersTab.PAST -> state.past
+            OrdersTab.CANCELLED -> state.cancelled
+            OrdersTab.ACTIVE -> emptyList()
+        }
+        if (others.isNotEmpty()) {
+            if (tab == OrdersTab.ALL) item(key = "earlier_header") { SectionHeader(R.string.my_orders_earlier) }
+            items(others, key = { it.order.id }) { item ->
+                OrderCard(item = item, isActive = false, isCancelling = false, onCancel = {})
             }
         }
     }
 }
 
 @Composable
-private fun OfflineBanner() {
+private fun OfflineBanner(modifier: Modifier = Modifier) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer

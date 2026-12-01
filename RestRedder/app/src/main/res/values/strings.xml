@@ -43,6 +43,12 @@
     <string name="my_orders_title">My orders</string>
     <string name="my_orders_active">Active</string>
     <string name="my_orders_past">Past</string>
+    <string name="my_orders_tab_all">All</string>
+    <string name="my_orders_tab_cancelled">Cancelled</string>
+    <string name="my_orders_earlier">Earlier</string>
+    <string name="my_orders_empty_active">You have no active orders.</string>
+    <string name="my_orders_empty_past">You have no past orders yet.</string>
+    <string name="my_orders_empty_cancelled">You haven\'t cancelled any orders.</string>
     <string name="my_orders_empty">You haven\'t reserved any bags yet.</string>
     <string name="my_orders_offline">You\'re offline. Showing your saved orders.</string>
     <string name="my_orders_item">%1$d × %2$s</string>

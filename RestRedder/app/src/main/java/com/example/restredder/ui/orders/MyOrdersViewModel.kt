@@ -30,14 +30,18 @@ data class MyOrdersUiState(
     // True until Firestore answers from the server; the list then comes from Room only.
     val isOffline: Boolean = false,
     val active: List<OrderItem> = emptyList(),
+    // Picked up, or the pickup window ended without pickup.
     val past: List<OrderItem> = emptyList(),
+    val cancelled: List<OrderItem> = emptyList(),
+    // Everything that isn't active, newest first: past and cancelled together.
+    val earlier: List<OrderItem> = emptyList(),
     // The order the customer is asked to confirm cancelling.
     val confirmCancel: ReservationEntity? = null,
     val cancellingId: String? = null,
     // One-time snackbar message, cleared once shown.
     @StringRes val messageRes: Int? = null
 ) {
-    val isEmpty: Boolean get() = active.isEmpty() && past.isEmpty()
+    val isEmpty: Boolean get() = active.isEmpty() && earlier.isEmpty()
 }
 
 class MyOrdersViewModel(application: Application) : AndroidViewModel(application) {
@@ -63,13 +67,17 @@ class MyOrdersViewModel(application: Application) : AndroidViewModel(application
                 // Updates again when a pickup window starts (no more cancelling) or ends (to Past).
                 while (true) {
                     val now = System.currentTimeMillis()
-                    val (active, past) = orders.partition { it.isActiveAt(now) }
+                    val (active, earlier) = orders.partition { it.isActiveAt(now) }
+                    // Room already returns the newest first.
+                    val earlierItems = earlier.map { order -> OrderItem(order, canCancel = false) }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             active = active.sortedBy { order -> order.pickupStartMillis }
                                 .map { order -> OrderItem(order, order.canCancelAt(now)) },
-                            past = past.map { order -> OrderItem(order, canCancel = false) }
+                            past = earlierItems.filter { item -> !item.order.isCancelled },
+                            cancelled = earlierItems.filter { item -> item.order.isCancelled },
+                            earlier = earlierItems
                         )
                     }
                     val nextChange = active
@@ -155,6 +163,9 @@ class MyOrdersViewModel(application: Application) : AndroidViewModel(application
         val end = pickupEndMillis ?: return false
         return status == Reservation.STATUS_RESERVED && end > nowMillis
     }
+
+    private val ReservationEntity.isCancelled: Boolean
+        get() = status == Reservation.STATUS_CANCELLED
 
     private fun ReservationEntity.canCancelAt(nowMillis: Long): Boolean {
         val start = pickupStartMillis ?: return false
