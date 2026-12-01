@@ -197,7 +197,10 @@ fun AppNavHost(
                 }
             )
         ) {
-            BagDetailScreen(onBack = { navController.popBackStack() })
+            BagDetailScreen(
+                onBack = { navController.popBackStack() },
+                onSoldOut = { navController.popBackStack(Routes.HOME, inclusive = false) }
+            )
         }
 
         composable(Routes.CUSTOMER_MAP) {

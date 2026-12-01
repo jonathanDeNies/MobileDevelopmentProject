@@ -1,11 +1,17 @@
 package com.example.restredder.ui.packages
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.restredder.R
 import com.example.restredder.data.model.Bag
 import com.example.restredder.data.model.Store
 import com.example.restredder.data.repository.BagRepository
+import com.example.restredder.data.repository.BagUnavailableException
+import com.example.restredder.data.repository.NotEnoughBagsException
+import com.example.restredder.data.repository.NotSignedInException
+import com.example.restredder.data.repository.ReservationRepository
 import com.example.restredder.data.repository.StoreRepository
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -28,16 +34,35 @@ data class BagDetailUiState(
     val bag: Bag? = null,
     val store: Store? = null,
     // Null when the customer's location is unknown.
-    val distanceKm: Double? = null
+    val distanceKm: Double? = null,
+    val reserve: ReserveUiState = ReserveUiState(),
+    // Still online and in its pickup window, but every bag is reserved.
+    val isSoldOut: Boolean = false,
+    // This customer reserved the last bags; they get the success message instead of the popup.
+    val soldOutByMe: Boolean = false
 ) {
+    val showSoldOutDialog: Boolean get() = isSoldOut && !soldOutByMe && !reserve.isReserving
+
     // The store's current position; falls back to the copy on the bag.
     val storeLatitude: Double? get() = store?.latitude ?: bag?.location?.latitude
     val storeLongitude: Double? get() = store?.longitude ?: bag?.location?.longitude
 }
 
+data class ReserveUiState(
+    val isSheetOpen: Boolean = false,
+    val quantity: Int = 1,
+    val isReserving: Boolean = false,
+    // True when someone else reserved and the chosen amount had to be lowered.
+    val quantityLowered: Boolean = false,
+    @StringRes val errorRes: Int? = null,
+    // Set after a successful reservation, cleared once the snackbar is shown.
+    val reservedQuantity: Int? = null
+)
+
 class BagDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     private val bagRepository = BagRepository()
     private val storeRepository = StoreRepository()
+    private val reservationRepository = ReservationRepository()
 
     private val bagId: String = checkNotNull(savedStateHandle[ARG_BAG_ID])
     private val originLatitude = savedStateHandle.get<String>(ARG_ORIGIN_LAT)?.toDoubleOrNull()
@@ -81,12 +106,87 @@ class BagDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     private fun show(bag: Bag?, store: Store?) {
         val now = System.currentTimeMillis()
-        val available = bag != null && bag.active && bag.quantityLeft > 0 &&
-            (bag.pickupEnd?.toDate()?.time ?: 0L) > now
+        val online = bag != null && bag.active && (bag.pickupEnd?.toDate()?.time ?: 0L) > now
+        val available = online && bag.quantityLeft > 0
+        val soldOut = online && bag.quantityLeft <= 0
 
         _uiState.update {
-            val state = it.copy(isLoading = false, isUnavailable = !available, bag = bag, store = store)
+            val state = it.copy(
+                isLoading = false, isUnavailable = !available, isSoldOut = soldOut,
+                bag = bag, store = store,
+                reserve = it.reserve.followCount(if (available) bag?.quantityLeft ?: 0 else 0)
+            )
             state.copy(distanceKm = distanceKm(state.storeLatitude, state.storeLongitude))
+        }
+    }
+
+    // Keeps the chosen amount within the live count; closes the sheet when nothing is left.
+    private fun ReserveUiState.followCount(quantityLeft: Int): ReserveUiState = when {
+        !isSheetOpen || isReserving -> this
+        quantityLeft <= 0 -> copy(isSheetOpen = false, quantity = 1, quantityLowered = false, errorRes = null)
+        quantity > quantityLeft -> copy(quantity = quantityLeft, quantityLowered = true)
+        else -> this
+    }
+
+    fun openReserveSheet() {
+        if (_uiState.value.isUnavailable) return
+        _uiState.update {
+            it.copy(reserve = it.reserve.copy(isSheetOpen = true, quantity = 1, quantityLowered = false, errorRes = null))
+        }
+    }
+
+    fun closeReserveSheet() {
+        _uiState.update {
+            if (it.reserve.isReserving) it else it.copy(reserve = it.reserve.copy(isSheetOpen = false))
+        }
+    }
+
+    fun changeQuantity(delta: Int) {
+        _uiState.update {
+            val max = it.bag?.quantityLeft ?: 1
+            val quantity = (it.reserve.quantity + delta).coerceIn(1, max.coerceAtLeast(1))
+            it.copy(reserve = it.reserve.copy(quantity = quantity, quantityLowered = false, errorRes = null))
+        }
+    }
+
+    fun reserve() {
+        val reserve = _uiState.value.reserve
+        if (reserve.isReserving || _uiState.value.isUnavailable) return
+        _uiState.update { it.copy(reserve = reserve.copy(isReserving = true, errorRes = null)) }
+        viewModelScope.launch {
+            try {
+                val quantityLeft = reservationRepository.reserve(bagId, reserve.quantity)
+                _uiState.update {
+                    it.copy(
+                        reserve = ReserveUiState(reservedQuantity = reserve.quantity),
+                        soldOutByMe = it.soldOutByMe || quantityLeft == 0
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(reserve = it.reserve.copy(isReserving = false, errorRes = reserveErrorRes(e)))
+                }
+            }
+        }
+    }
+
+    fun onReservedMessageShown() {
+        _uiState.update { it.copy(reserve = it.reserve.copy(reservedQuantity = null)) }
+    }
+
+    @StringRes
+    private fun reserveErrorRes(e: Exception): Int {
+        // Exceptions thrown inside a transaction may arrive wrapped.
+        val cause = if (e is FirebaseFirestoreException && e.cause != null) e.cause else e
+        return when {
+            cause is NotEnoughBagsException -> R.string.reserve_error_not_enough
+            cause is BagUnavailableException -> R.string.bag_detail_unavailable
+            cause is NotSignedInException -> R.string.reserve_error_signed_out
+            e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                R.string.reserve_error_permission
+            else -> R.string.reserve_error_generic
         }
     }
 

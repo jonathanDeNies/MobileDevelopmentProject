@@ -25,6 +25,31 @@
     <string name="bag_detail_address_unknown">Address unknown</string>
     <string name="bag_detail_unavailable">This bag is no longer available.</string>
     <string name="bag_detail_error">Could not load this bag.</string>
+    <plurals name="bag_detail_left">
+        <item quantity="one">%1$d bag left</item>
+        <item quantity="other">%1$d bags left</item>
+    </plurals>
+    <string name="sold_out_title">Sold out</string>
+    <string name="sold_out_message">All bags of %1$s have just been reserved.</string>
+    <string name="sold_out_ok">OK</string>
+    <string name="reserve_button">Reserve</string>
+    <string name="reserve_sheet_title">Reserve %1$s</string>
+    <string name="reserve_fewer">Fewer</string>
+    <string name="reserve_more">More</string>
+    <string name="reserve_total">Total</string>
+    <plurals name="reserve_confirm">
+        <item quantity="one">Reserve %1$d bag</item>
+        <item quantity="other">Reserve %1$d bags</item>
+    </plurals>
+    <plurals name="reserve_success">
+        <item quantity="one">Reserved %1$d × %2$s</item>
+        <item quantity="other">Reserved %1$d × %2$s</item>
+    </plurals>
+    <string name="reserve_quantity_lowered">Someone else just reserved. Your amount was lowered to what\'s left.</string>
+    <string name="reserve_error_not_enough">Not enough bags left for this amount. Choose fewer and try again.</string>
+    <string name="reserve_error_signed_out">You\'re signed out. Log in again to reserve.</string>
+    <string name="reserve_error_permission">Firestore denied the reservation. Check that the reservation rules have been published.</string>
+    <string name="reserve_error_generic">The reservation failed. Check your connection and try again.</string>
 
     <string name="map_button">Map</string>
     <string name="map_title">Stores on the map</string>

@@ -10,50 +10,120 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
 import com.example.restredder.data.model.Bag
 import com.example.restredder.ui.components.Base64Image
 import com.example.restredder.ui.components.MapPicker
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BagDetailScreen(
     onBack: () -> Unit,
+    onSoldOut: () -> Unit,
     viewModel: BagDetailViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+
+    val reservedQuantity = state.reserve.reservedQuantity
+    LaunchedEffect(reservedQuantity) {
+        if (reservedQuantity == null) return@LaunchedEffect
+        val title = state.bag?.title.orEmpty()
+        val message = resources.getQuantityString(
+            R.plurals.reserve_success, reservedQuantity, reservedQuantity, title
+        )
+        // Own scope: clearing the event below must not cancel the snackbar.
+        scope.launch { snackbarHostState.showSnackbar(message) }
+        viewModel.onReservedMessageShown()
+    }
+
+    val bag = state.bag
+    val canReserve = !state.isLoading && !state.loadFailed && !state.isUnavailable && bag != null
+    if (state.showSoldOutDialog && bag != null) {
+        AlertDialog(
+            onDismissRequest = {},
+            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+            title = { Text(stringResource(R.string.sold_out_title)) },
+            text = { Text(stringResource(R.string.sold_out_message, bag.title)) },
+            confirmButton = {
+                TextButton(onClick = onSoldOut) { Text(stringResource(R.string.sold_out_ok)) }
+            }
+        )
+    }
+    if (state.reserve.isSheetOpen && bag != null) {
+        ReserveSheet(
+            bag = bag,
+            state = state.reserve,
+            onDismiss = viewModel::closeReserveSheet,
+            onChangeQuantity = viewModel::changeQuantity,
+            onConfirm = viewModel::reserve
+        )
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (canReserve) {
+                Surface(tonalElevation = 3.dp) {
+                    Button(
+                        onClick = viewModel::openReserveSheet,
+                        modifier = Modifier.fillMaxWidth().padding(16.dp).height(52.dp)
+                    ) {
+                        Text(stringResource(R.string.reserve_button))
+                    }
+                }
+            }
+        },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.bag_detail_title)) },
@@ -67,7 +137,6 @@ fun BagDetailScreen(
         }
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
-            val bag = state.bag
             when {
                 state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 state.loadFailed -> Column(
@@ -76,6 +145,12 @@ fun BagDetailScreen(
                 ) {
                     Text(stringResource(R.string.bag_detail_error), textAlign = TextAlign.Center)
                     TextButton(onClick = viewModel::load) { Text(stringResource(R.string.buyer_retry)) }
+                }
+                // Sold out while open: keep the details, blurred behind the popup.
+                state.isSoldOut && bag != null -> Box(
+                    if (state.showSoldOutDialog) Modifier.blur(8.dp) else Modifier
+                ) {
+                    BagDetailContent(bag, state)
                 }
                 state.isUnavailable || bag == null -> Text(
                     stringResource(R.string.bag_detail_unavailable),
@@ -114,21 +189,18 @@ private fun BagDetailContent(bag: Bag, state: BagDetailUiState) {
             BagPrice(bag)
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BagPickupWindow(bag)
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer
+            // Own line: next to a long pickup time it was squeezed to zero width.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Icon(Icons.Outlined.ShoppingBag, null, Modifier.size(18.dp), tint = colors.secondary)
                 Text(
-                    stringResource(R.string.buyer_bag_remaining, bag.quantityLeft),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    style = typography.labelMedium
+                    pluralStringResource(R.plurals.bag_detail_left, bag.quantityLeft, bag.quantityLeft),
+                    style = typography.titleSmall,
+                    color = colors.primary
                 )
             }
         }
@@ -176,6 +248,95 @@ private fun BagDetailContent(bag: Bag, state: BagDetailUiState) {
                 modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(20.dp)),
                 interactive = false
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReserveSheet(
+    bag: Bag,
+    state: ReserveUiState,
+    onDismiss: () -> Unit,
+    onChangeQuantity: (Int) -> Unit,
+    onConfirm: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.reserve_sheet_title, bag.title), style = typography.titleLarge)
+                Text(
+                    stringResource(R.string.buyer_bag_remaining, bag.quantityLeft),
+                    style = typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+                BagPickupWindow(bag)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalIconButton(
+                    onClick = { onChangeQuantity(-1) },
+                    enabled = !state.isReserving && state.quantity > 1
+                ) {
+                    Icon(Icons.Filled.Remove, stringResource(R.string.reserve_fewer))
+                }
+                Text(
+                    state.quantity.toString(),
+                    style = typography.headlineMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(min = 40.dp)
+                )
+                FilledTonalIconButton(
+                    onClick = { onChangeQuantity(1) },
+                    enabled = !state.isReserving && state.quantity < bag.quantityLeft
+                ) {
+                    Icon(Icons.Filled.Add, stringResource(R.string.reserve_more))
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(stringResource(R.string.reserve_total), style = typography.bodyLarge)
+                Text(
+                    stringResource(R.string.buyer_bag_price, bag.price * state.quantity),
+                    style = typography.titleMedium,
+                    color = colors.primary
+                )
+            }
+
+            val message = when {
+                state.errorRes != null -> stringResource(state.errorRes)
+                state.quantityLowered -> stringResource(R.string.reserve_quantity_lowered)
+                else -> null
+            }
+            message?.let {
+                Text(it, style = typography.bodyMedium, color = colors.error)
+            }
+
+            Button(
+                onClick = onConfirm,
+                enabled = !state.isReserving,
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                if (state.isReserving) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(pluralStringResource(R.plurals.reserve_confirm, state.quantity, state.quantity))
+                }
+            }
         }
     }
 }
