@@ -22,7 +22,8 @@ data class BagOffer(
     val originalValue: Double,
     val quantity: Int,
     val pickupStart: Timestamp,
-    val pickupEnd: Timestamp
+    val pickupEnd: Timestamp,
+    val photoBase64: String
 )
 
 class StoreUnavailableException : Exception()
@@ -73,7 +74,13 @@ class BagRepository(
         updateOwnedBag(storeId, bagId) { bag ->
             val reserved = bag.quantityTotal - bag.quantityLeft
             if (offer.quantity < reserved) throw QuantityBelowReservationsException()
-            offerFields(offer) + ("quantityLeft" to (offer.quantity - reserved))
+            // The photo is large: only send it when it changed.
+            val photo = if (offer.photoBase64 != bag.photoBase64) {
+                mapOf("photoBase64" to offer.photoBase64)
+            } else {
+                emptyMap()
+            }
+            offerFields(offer) + photo + ("quantityLeft" to (offer.quantity - reserved))
         }
     }
 
@@ -129,6 +136,7 @@ class BagRepository(
             transaction.set(
                 bagRef,
                 offerFields(offer) + mapOf(
+                    "photoBase64" to offer.photoBase64,
                     "storeId" to storeId,
                     "storeName" to store.name,
                     "quantityLeft" to offer.quantity,

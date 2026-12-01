@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
+import com.example.restredder.ui.components.PhotoCard
+import com.example.restredder.ui.components.openAppSettings
+import com.example.restredder.ui.components.rememberPhotoPicker
 import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +53,7 @@ import java.util.Calendar
 fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val openPhotoSheet = rememberPhotoPicker(viewModel)
     var title by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var price by rememberSaveable { mutableStateOf("") }
@@ -114,6 +118,29 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
                 return@Column
             }
             val enabled = !state.isPublishing
+            PhotoCard(
+                photoBase64 = state.photoBase64,
+                isProcessing = state.isProcessingPhoto,
+                addTitle = R.string.bag_add_photo_title,
+                addSubtitle = R.string.bag_add_photo_subtitle,
+                previewDescription = R.string.bag_photo_preview,
+                onClick = openPhotoSheet,
+                onRemove = viewModel::removePhoto,
+                enabled = enabled
+            )
+            state.photoErrorRes?.let {
+                Text(
+                    text = stringResource(it),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            // Inline link (no extra window) when the permission can only be turned on in settings.
+            if (state.showOpenSettings) {
+                TextButton(onClick = { openAppSettings(context) }) {
+                    Text(stringResource(R.string.open_settings_button))
+                }
+            }
             BagField(R.string.bag_title, title, { title = it }, enabled)
             BagField(R.string.bag_description, description, { description = it }, enabled, multiline = true)
             BagField(R.string.bag_price, price, { price = it }, enabled, KeyboardType.Decimal)
@@ -162,7 +189,7 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
                         )
                     )
                 },
-                enabled = enabled && (
+                enabled = enabled && !state.isProcessingPhoto && (
                     (pickupStart != null && pickupEnd != null) ||
                         (viewModel.isEditing && pickupStart == null && pickupEnd == null)
                     ),

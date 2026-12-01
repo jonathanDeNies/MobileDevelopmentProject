@@ -11,6 +11,7 @@ import com.example.restredder.data.model.StoreCategory
 import com.example.restredder.data.photo.PhotoEncoder
 import com.example.restredder.data.photo.PhotoTooLargeException
 import com.example.restredder.data.repository.StoreRepository
+import com.example.restredder.ui.components.PhotoPickerCallbacks
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.Job
@@ -38,7 +39,8 @@ data class CreateStoreUiState(
 }
 
 // AndroidViewModel: reading the photo needs the app context.
-class CreateStoreViewModel(application: Application) : AndroidViewModel(application) {
+class CreateStoreViewModel(application: Application) :
+    AndroidViewModel(application), PhotoPickerCallbacks {
 
     private val repository = StoreRepository()
     private val photoEncoder = PhotoEncoder(application)
@@ -61,9 +63,9 @@ class CreateStoreViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(location = location, errorMessageRes = null) }
     }
 
-    fun createCameraUri(): Uri = photoEncoder.createCameraUri()
+    override fun createCameraUri(): Uri = photoEncoder.createCameraUri()
 
-    fun onPhotoPicked(uri: Uri) {
+    override fun onPhotoPicked(uri: Uri) {
         photoJob?.cancel()
         photoJob = viewModelScope.launch {
             _uiState.update {
@@ -90,7 +92,7 @@ class CreateStoreViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun onPhotoPermissionDenied(isCamera: Boolean) {
+    override fun onPhotoPermissionDenied(isCamera: Boolean) {
         _uiState.update {
             it.copy(
                 photoErrorRes = if (isCamera) {
@@ -103,7 +105,7 @@ class CreateStoreViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun onPhotoPermissionBlocked(isCamera: Boolean) {
+    override fun onPhotoPermissionBlocked(isCamera: Boolean) {
         _uiState.update {
             it.copy(
                 photoErrorRes = if (isCamera) {
@@ -116,7 +118,7 @@ class CreateStoreViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun onCameraUnavailable() {
+    override fun onCameraUnavailable() {
         _uiState.update { it.copy(photoErrorRes = R.string.error_no_camera, showOpenSettings = false) }
     }
 

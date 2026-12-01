@@ -212,6 +212,10 @@
     <string name="bag_pickup_end">Pickup end</string>
     <string name="bag_pickup_time_format">%1$s · %2$02d:%3$02d</string>
     <string name="bag_set_time">Set time</string>
+    <string name="bag_add_photo_title">Add a photo of the bag</string>
+    <string name="bag_add_photo_subtitle">Buyers like to see what they get</string>
+    <string name="bag_photo_preview">Bag photo</string>
+    <string name="bag_error_photo">Add a photo of the bag before publishing</string>
     <string name="bag_error_required">Enter a title and description.</string>
     <string name="bag_error_price">Enter positive amounts with up to two decimal places. The price must be at most the original value.</string>
     <string name="bag_error_quantity">Enter a whole quantity of at least one.</string>

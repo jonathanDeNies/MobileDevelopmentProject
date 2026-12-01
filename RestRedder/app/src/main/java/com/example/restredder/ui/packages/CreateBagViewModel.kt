@@ -1,23 +1,30 @@
 package com.example.restredder.ui.packages
 
+import android.app.Application
+import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.restredder.R
+import com.example.restredder.data.photo.PhotoEncoder
+import com.example.restredder.data.photo.PhotoTooLargeException
 import com.example.restredder.data.repository.BagOffer
 import com.example.restredder.data.repository.BagRepository
 import com.example.restredder.data.repository.BagUnavailableException
 import com.example.restredder.data.repository.QuantityBelowReservationsException
 import com.example.restredder.data.repository.StoreUnavailableException
 import com.example.restredder.data.model.Bag
+import com.example.restredder.ui.components.PhotoPickerCallbacks
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import java.util.Calendar
 import java.util.Date
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class BagForm(
@@ -35,14 +42,23 @@ data class CreateBagUiState(
     val existingBag: Bag? = null,
     val isPublishing: Boolean = false,
     val isPublished: Boolean = false,
+    val photoBase64: String = "",
+    val isProcessingPhoto: Boolean = false,
+    @get:StringRes val photoErrorRes: Int? = null,
+    // True when a photo permission can only be turned on in the app settings.
+    val showOpenSettings: Boolean = false,
     @get:StringRes val errorRes: Int? = null
 )
 
-class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
+// AndroidViewModel: reading the photo needs the app context.
+class CreateBagViewModel(application: Application, savedStateHandle: SavedStateHandle) :
+    AndroidViewModel(application), PhotoPickerCallbacks {
     private val storeId: String = checkNotNull(savedStateHandle[STORE_ID])
     private val bagId: String? = savedStateHandle[BAG_ID]
     val isEditing = bagId != null
     private val repository = BagRepository()
+    private val photoEncoder = PhotoEncoder(application)
+    private var photoJob: Job? = null
     private val _uiState = MutableStateFlow(CreateBagUiState(isLoading = isEditing))
     val uiState = _uiState.asStateFlow()
 
@@ -50,7 +66,8 @@ class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         if (bagId != null) {
             viewModelScope.launch {
                 try {
-                    _uiState.value = CreateBagUiState(existingBag = repository.getBagForEdit(storeId, bagId))
+                    val bag = repository.getBagForEdit(storeId, bagId)
+                    _uiState.value = CreateBagUiState(existingBag = bag, photoBase64 = bag.photoBase64)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -60,9 +77,92 @@ class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         }
     }
 
+    override fun createCameraUri(): Uri = photoEncoder.createCameraUri()
+
+    override fun onPhotoPicked(uri: Uri) {
+        if (_uiState.value.isPublishing) return
+        photoJob?.cancel()
+        photoJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isProcessingPhoto = true,
+                    photoErrorRes = null,
+                    errorRes = null,
+                    showOpenSettings = false
+                )
+            }
+
+            photoEncoder.encode(uri).fold(
+                onSuccess = { base64 ->
+                    _uiState.update { it.copy(photoBase64 = base64, isProcessingPhoto = false) }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isProcessingPhoto = false,
+                            photoErrorRes = if (error is PhotoTooLargeException) {
+                                R.string.error_photo_too_large
+                            } else {
+                                R.string.error_photo_failed
+                            }
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    override fun onPhotoPermissionDenied(isCamera: Boolean) {
+        if (_uiState.value.isPublishing) return
+        _uiState.update {
+            it.copy(
+                photoErrorRes = if (isCamera) {
+                    R.string.error_camera_permission_denied
+                } else {
+                    R.string.error_gallery_permission_denied
+                },
+                showOpenSettings = false
+            )
+        }
+    }
+
+    override fun onPhotoPermissionBlocked(isCamera: Boolean) {
+        if (_uiState.value.isPublishing) return
+        _uiState.update {
+            it.copy(
+                photoErrorRes = if (isCamera) {
+                    R.string.camera_permission_settings
+                } else {
+                    R.string.gallery_permission_settings
+                },
+                showOpenSettings = true
+            )
+        }
+    }
+
+    override fun onCameraUnavailable() {
+        if (_uiState.value.isPublishing) return
+        _uiState.update { it.copy(photoErrorRes = R.string.error_no_camera, showOpenSettings = false) }
+    }
+
+    fun removePhoto() {
+        if (_uiState.value.isPublishing) return
+        photoJob?.cancel()
+        _uiState.update {
+            it.copy(
+                photoBase64 = "",
+                isProcessingPhoto = false,
+                photoErrorRes = null,
+                showOpenSettings = false
+            )
+        }
+    }
+
     fun publish(form: BagForm) {
         val state = _uiState.value
-        if (state.isPublishing || state.isPublished || (isEditing && state.existingBag == null)) return
+        if (state.isPublishing || state.isPublished || state.isProcessingPhoto ||
+            (isEditing && state.existingBag == null)
+        ) return
 
         val price = parsePrice(form.price)
         val originalValue = parsePrice(form.originalValue)
@@ -78,6 +178,7 @@ class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
             else pickupTimeToday(form.pickupEnd, today)
 
         val error = when {
+            state.photoBase64.isBlank() -> R.string.bag_error_photo
             form.title.isBlank() || form.description.isBlank() -> R.string.bag_error_required
             price == null || originalValue == null || price > originalValue -> R.string.bag_error_price
             quantity == null || quantity <= 0 -> R.string.bag_error_quantity
@@ -98,7 +199,8 @@ class CreateBagViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
             originalValue = checkNotNull(originalValue),
             quantity = checkNotNull(quantity),
             pickupStart = Timestamp(checkNotNull(start)),
-            pickupEnd = Timestamp(checkNotNull(end))
+            pickupEnd = Timestamp(checkNotNull(end)),
+            photoBase64 = state.photoBase64
         )
 
         _uiState.value = state.copy(isPublishing = true, errorRes = null)
