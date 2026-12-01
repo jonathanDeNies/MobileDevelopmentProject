@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddBusiness
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Card
@@ -60,6 +61,7 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     onAvailablePackagesClick: () -> Unit,
     onMapClick: () -> Unit,
+    onMyOrdersClick: () -> Unit,
     onMyStoresClick: () -> Unit,
     onAddStoreClick: () -> Unit,
     onLoggedOut: () -> Unit,
@@ -112,6 +114,7 @@ fun HomeScreen(
                         uiState = uiState,
                         onAvailablePackagesClick = onAvailablePackagesClick,
                         onMapClick = onMapClick,
+                        onMyOrdersClick = onMyOrdersClick,
                         onMyStoresClick = onMyStoresClick,
                         onAddStoreClick = onAddStoreClick
                     )
@@ -126,6 +129,7 @@ private fun HomeContent(
     uiState: HomeUiState,
     onAvailablePackagesClick: () -> Unit,
     onMapClick: () -> Unit,
+    onMyOrdersClick: () -> Unit,
     onMyStoresClick: () -> Unit,
     onAddStoreClick: () -> Unit
 ) {
@@ -182,6 +186,18 @@ private fun HomeContent(
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
+
+        if (!uiState.isMerchant) {
+            Spacer(modifier = Modifier.height(12.dp))
+            HomeTile(
+                icon = Icons.Filled.Receipt,
+                labelRes = R.string.my_orders_button,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                onClick = onMyOrdersClick,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

@@ -60,7 +60,9 @@ class ReservationRepository(
                     "quantity" to quantity,
                     "totalPrice" to bag.price * quantity,
                     "status" to Reservation.STATUS_RESERVED,
-                    "createdAt" to FieldValue.serverTimestamp()
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "pickupStart" to bag.pickupStart,
+                    "pickupEnd" to bag.pickupEnd
                 )
             )
             bag.quantityLeft - quantity

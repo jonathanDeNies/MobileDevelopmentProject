@@ -17,6 +17,7 @@ import com.example.restredder.ui.auth.LoginScreen
 import com.example.restredder.ui.auth.RegisterScreen
 import com.example.restredder.ui.home.HomeScreen
 import com.example.restredder.ui.location.LocationPickerScreen
+import com.example.restredder.ui.orders.MyOrdersScreen
 import com.example.restredder.ui.map.CustomerMapScreen
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_ADDRESS
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_CITY
@@ -46,6 +47,7 @@ object Routes {
     const val HOME = "home"
     const val AVAILABLE_PACKAGES = "available_packages"
     const val CUSTOMER_MAP = "customer_map"
+    const val MY_ORDERS = "my_orders"
     const val MY_STORES = "my_stores"
     const val CREATE_STORE = "create_store"
     const val CREATE_BAG = "create_bag/{$STORE_ID}"
@@ -150,6 +152,9 @@ fun AppNavHost(
                 onMapClick = {
                     navController.navigate(Routes.CUSTOMER_MAP)
                 },
+                onMyOrdersClick = {
+                    navController.navigate(Routes.MY_ORDERS)
+                },
                 onMyStoresClick = {
                     navController.navigate(Routes.MY_STORES)
                 },
@@ -242,6 +247,10 @@ fun AppNavHost(
                     navController.navigate(Routes.bagDetail(bagId, origin))
                 }
             )
+        }
+
+        composable(Routes.MY_ORDERS) {
+            MyOrdersScreen(onBack = { navController.popBackStack() })
         }
 
         composable(Routes.MY_STORES) { entry ->
