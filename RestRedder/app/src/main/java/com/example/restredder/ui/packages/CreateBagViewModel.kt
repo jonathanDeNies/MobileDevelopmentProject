@@ -45,8 +45,6 @@ data class CreateBagUiState(
     val photoBase64: String = "",
     val isProcessingPhoto: Boolean = false,
     @get:StringRes val photoErrorRes: Int? = null,
-    // True when a photo permission can only be turned on in the app settings.
-    val showOpenSettings: Boolean = false,
     @get:StringRes val errorRes: Int? = null
 )
 
@@ -87,8 +85,7 @@ class CreateBagViewModel(application: Application, savedStateHandle: SavedStateH
                 it.copy(
                     isProcessingPhoto = true,
                     photoErrorRes = null,
-                    errorRes = null,
-                    showOpenSettings = false
+                    errorRes = null
                 )
             }
 
@@ -112,37 +109,9 @@ class CreateBagViewModel(application: Application, savedStateHandle: SavedStateH
         }
     }
 
-    override fun onPhotoPermissionDenied(isCamera: Boolean) {
-        if (_uiState.value.isPublishing) return
-        _uiState.update {
-            it.copy(
-                photoErrorRes = if (isCamera) {
-                    R.string.error_camera_permission_denied
-                } else {
-                    R.string.error_gallery_permission_denied
-                },
-                showOpenSettings = false
-            )
-        }
-    }
-
-    override fun onPhotoPermissionBlocked(isCamera: Boolean) {
-        if (_uiState.value.isPublishing) return
-        _uiState.update {
-            it.copy(
-                photoErrorRes = if (isCamera) {
-                    R.string.camera_permission_settings
-                } else {
-                    R.string.gallery_permission_settings
-                },
-                showOpenSettings = true
-            )
-        }
-    }
-
     override fun onCameraUnavailable() {
         if (_uiState.value.isPublishing) return
-        _uiState.update { it.copy(photoErrorRes = R.string.error_no_camera, showOpenSettings = false) }
+        _uiState.update { it.copy(photoErrorRes = R.string.error_no_camera) }
     }
 
     fun removePhoto() {
@@ -152,8 +121,7 @@ class CreateBagViewModel(application: Application, savedStateHandle: SavedStateH
             it.copy(
                 photoBase64 = "",
                 isProcessingPhoto = false,
-                photoErrorRes = null,
-                showOpenSettings = false
+                photoErrorRes = null
             )
         }
     }

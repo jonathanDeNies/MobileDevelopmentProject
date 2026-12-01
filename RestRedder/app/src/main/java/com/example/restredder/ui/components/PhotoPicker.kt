@@ -24,7 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.restredder.R
@@ -34,18 +33,12 @@ interface PhotoPickerCallbacks {
     fun onPhotoPicked(uri: Uri)
     fun createCameraUri(): Uri
     fun onCameraUnavailable()
-    fun onPhotoPermissionBlocked(isCamera: Boolean)
-    fun onPhotoPermissionDenied(isCamera: Boolean)
 }
 
-/** Shows the gallery/camera sheet and handles permissions. Returns "open the sheet". */
+/** Shows the gallery/camera sheet and hands the photo to the ViewModel. Returns "open the sheet". */
 @Composable
 fun rememberPhotoPicker(callbacks: PhotoPickerCallbacks): () -> Unit {
-    val context = LocalContext.current
     var showPhotoSheet by rememberSaveable { mutableStateOf(false) }
-
-    // Source the Android permission dialog is currently open for.
-    var requestedSource by rememberSaveable { mutableStateOf<PhotoSource?>(null) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -57,65 +50,31 @@ fun rememberPhotoPicker(callbacks: PhotoPickerCallbacks): () -> Unit {
         ActivityResultContracts.TakePicture()
     ) { success -> if (success) cameraUri?.let(callbacks::onPhotoPicked) }
 
-    val openSource: (PhotoSource) -> Unit = { source ->
-        when (source) {
-            PhotoSource.GALLERY -> galleryLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
-            PhotoSource.CAMERA -> {
-                val uri = callbacks.createCameraUri()
-                cameraUri = uri
-                try {
-                    cameraLauncher.launch(uri)
-                } catch (e: ActivityNotFoundException) {
-                    callbacks.onCameraUnavailable()
-                }
-            }
-        }
-    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        val source = requestedSource ?: return@rememberLauncherForActivityResult
-        requestedSource = null
-        val isCamera = source == PhotoSource.CAMERA
-        when {
-            // For the gallery, "only selected photos" (Android 14+) is enough.
-            results.values.any { it } -> {
-                setPermissionBlocked(context, source, blocked = false)
-                openSource(source)
-            }
-            // Android won't show its dialog anymore: next time we go to the settings.
-            !canAskAgain(context, source) -> {
-                setPermissionBlocked(context, source, blocked = true)
-                callbacks.onPhotoPermissionBlocked(isCamera)
-            }
-            else -> callbacks.onPhotoPermissionDenied(isCamera)
-        }
-    }
-
-    // Tapping camera or gallery asks Android's permission dialog right away.
-    val onSourceChosen: (PhotoSource) -> Unit = { source ->
+    // The phone's camera app takes the photo, so we need no permission.
+    val onCamera: () -> Unit = {
         showPhotoSheet = false
-        when {
-            hasPhotoPermission(context, source) -> {
-                setPermissionBlocked(context, source, blocked = false)
-                openSource(source)
-            }
-            isPermissionBlocked(context, source) -> openAppSettings(context)
-            else -> {
-                requestedSource = source
-                permissionLauncher.launch(source.permissions())
-            }
+        val uri = callbacks.createCameraUri()
+        cameraUri = uri
+        try {
+            cameraLauncher.launch(uri)
+        } catch (e: ActivityNotFoundException) {
+            callbacks.onCameraUnavailable()
         }
+    }
+
+    // The photo picker needs no permission.
+    val onGallery: () -> Unit = {
+        showPhotoSheet = false
+        galleryLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
     }
 
     if (showPhotoSheet) {
         PhotoSourceSheet(
             onDismiss = { showPhotoSheet = false },
-            onGallery = { onSourceChosen(PhotoSource.GALLERY) },
-            onCamera = { onSourceChosen(PhotoSource.CAMERA) }
+            onGallery = onGallery,
+            onCamera = onCamera
         )
     }
 

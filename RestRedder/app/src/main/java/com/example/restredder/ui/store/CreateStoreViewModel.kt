@@ -27,8 +27,6 @@ data class CreateStoreUiState(
     val photoBase64: String = "",
     val isProcessingPhoto: Boolean = false,
     @StringRes val photoErrorRes: Int? = null,
-    // True when a photo permission can only be turned on in the app settings.
-    val showOpenSettings: Boolean = false,
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
     @StringRes val errorMessageRes: Int? = null
@@ -69,7 +67,7 @@ class CreateStoreViewModel(application: Application) :
         photoJob?.cancel()
         photoJob = viewModelScope.launch {
             _uiState.update {
-                it.copy(isProcessingPhoto = true, photoErrorRes = null, showOpenSettings = false)
+                it.copy(isProcessingPhoto = true, photoErrorRes = null)
             }
 
             photoEncoder.encode(uri).fold(
@@ -92,34 +90,8 @@ class CreateStoreViewModel(application: Application) :
         }
     }
 
-    override fun onPhotoPermissionDenied(isCamera: Boolean) {
-        _uiState.update {
-            it.copy(
-                photoErrorRes = if (isCamera) {
-                    R.string.error_camera_permission_denied
-                } else {
-                    R.string.error_gallery_permission_denied
-                },
-                showOpenSettings = false
-            )
-        }
-    }
-
-    override fun onPhotoPermissionBlocked(isCamera: Boolean) {
-        _uiState.update {
-            it.copy(
-                photoErrorRes = if (isCamera) {
-                    R.string.camera_permission_settings
-                } else {
-                    R.string.gallery_permission_settings
-                },
-                showOpenSettings = true
-            )
-        }
-    }
-
     override fun onCameraUnavailable() {
-        _uiState.update { it.copy(photoErrorRes = R.string.error_no_camera, showOpenSettings = false) }
+        _uiState.update { it.copy(photoErrorRes = R.string.error_no_camera) }
     }
 
     fun removePhoto() {
@@ -128,8 +100,7 @@ class CreateStoreViewModel(application: Application) :
             it.copy(
                 photoBase64 = "",
                 isProcessingPhoto = false,
-                photoErrorRes = null,
-                showOpenSettings = false
+                photoErrorRes = null
             )
         }
     }

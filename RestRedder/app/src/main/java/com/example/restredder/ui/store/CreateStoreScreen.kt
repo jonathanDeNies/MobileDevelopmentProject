@@ -39,14 +39,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,7 +55,6 @@ import com.example.restredder.data.model.PlaceResult
 import com.example.restredder.data.model.StoreCategory
 import com.example.restredder.ui.components.MapPicker
 import com.example.restredder.ui.components.PhotoCard
-import com.example.restredder.ui.components.openAppSettings
 import com.example.restredder.ui.components.rememberPhotoPicker
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,7 +66,6 @@ fun CreateStoreScreen(
     viewModel: CreateStoreViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val openPhotoSheet = rememberPhotoPicker(viewModel)
 
     LaunchedEffect(uiState.isSuccess) {
@@ -143,13 +139,6 @@ fun CreateStoreScreen(
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium
                 )
-            }
-
-            // Inline link (no extra window) when the permission can only be turned on in settings.
-            if (uiState.showOpenSettings) {
-                TextButton(onClick = { openAppSettings(context) }) {
-                    Text(stringResource(R.string.open_settings_button))
-                }
             }
 
             SectionTitle(R.string.store_location_label)

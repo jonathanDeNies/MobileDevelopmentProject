@@ -175,12 +175,6 @@
     <string name="error_photo_too_large">This photo is too large. Try another one.</string>
     <string name="error_no_camera">No camera app found on this device.</string>
 
-    <string name="open_settings_button">Open settings</string>
-    <string name="camera_permission_settings">Camera access is turned off for RestRedder. You can turn it on in the app settings under Permissions.</string>
-    <string name="gallery_permission_settings">Photo access is turned off for RestRedder. You can turn it on in the app settings under Permissions.</string>
-    <string name="error_camera_permission_denied">Without camera access you can\'t take a photo. You can still choose one from your gallery.</string>
-    <string name="error_gallery_permission_denied">Without photo access you can\'t choose a photo from your gallery.</string>
-
     <string name="category_bakery">Bakery</string>
     <string name="category_supermarket">Supermarket</string>
     <string name="category_restaurant">Restaurant</string>

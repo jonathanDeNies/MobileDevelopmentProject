@@ -44,7 +44,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
 import com.example.restredder.ui.components.PhotoCard
-import com.example.restredder.ui.components.openAppSettings
 import com.example.restredder.ui.components.rememberPhotoPicker
 import java.util.Calendar
 
@@ -134,12 +133,6 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium
                 )
-            }
-            // Inline link (no extra window) when the permission can only be turned on in settings.
-            if (state.showOpenSettings) {
-                TextButton(onClick = { openAppSettings(context) }) {
-                    Text(stringResource(R.string.open_settings_button))
-                }
             }
             BagField(R.string.bag_title, title, { title = it }, enabled)
             BagField(R.string.bag_description, description, { description = it }, enabled, multiline = true)
