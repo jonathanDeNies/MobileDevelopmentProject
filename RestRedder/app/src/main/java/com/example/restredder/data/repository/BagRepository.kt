@@ -10,9 +10,8 @@ import com.google.firebase.firestore.GeoPoint
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
-import kotlinx.coroutines.channels.awaitClose
+import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
@@ -48,18 +47,15 @@ class BagRepository(
         observeBags(bags.whereEqualTo("storeId", storeId))
             .map { result -> result.sortedBy { it.pickupStart } }
 
+    /** Live bag; null when it was deleted. */
+    fun observeBag(bagId: String): Flow<Bag?> =
+        bags.document(bagId).snapshots().map { snapshot -> snapshot.toObject(Bag::class.java) }
+
     fun observeActiveBags(): Flow<List<Bag>> = observeBags(bags.whereEqualTo("active", true))
 
-    private fun observeBags(query: Query): Flow<List<Bag>> = callbackFlow {
-        val listener = query.addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                trySend(snapshot?.toObjects(Bag::class.java).orEmpty())
-            }
-        awaitClose { listener.remove() }
-    }
+    // Realtime: every change in Firestore emits a new list.
+    private fun observeBags(query: Query): Flow<List<Bag>> =
+        query.snapshots().map { snapshot -> snapshot.toObjects(Bag::class.java) }
 
     suspend fun getBagForEdit(storeId: String, bagId: String): Bag {
         getOwnedStore(storeId)

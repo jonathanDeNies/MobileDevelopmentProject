@@ -122,7 +122,8 @@ class MyStoresViewModel(
                 storeId = storeId,
                 latitude = place.latitude,
                 longitude = place.longitude,
-                address = place.address
+                address = place.address,
+                city = place.city
             )
 
             // The live list shows the new address by itself.

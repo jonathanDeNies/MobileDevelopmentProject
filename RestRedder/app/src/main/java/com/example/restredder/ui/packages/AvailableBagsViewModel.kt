@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.restredder.data.model.Bag
 import com.example.restredder.data.model.PlaceResult
 import com.example.restredder.data.repository.BagRepository
+import com.example.restredder.data.repository.StoreRepository
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -27,8 +28,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import org.osmdroid.util.GeoPoint as OsmGeoPoint
 
-data class NearbyBag(val bag: Bag, val distanceKm: Float, val pickupEndMillis: Long)
+// distanceKm is only used for sorting; city is the store's municipality ("" when unknown).
+data class NearbyBag(val bag: Bag, val city: String, val distanceKm: Double, val pickupEndMillis: Long)
 
 data class AvailableBagsUiState(
     val hasLocation: Boolean = false,
@@ -41,11 +44,15 @@ data class AvailableBagsUiState(
 
 class AvailableBagsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = BagRepository()
+    private val storeRepository = StoreRepository()
     private val origin = MutableStateFlow<PlaceResult?>(null)
     private val _uiState = MutableStateFlow(AvailableBagsUiState())
     val uiState = _uiState.asStateFlow()
     private var locationJob: Job? = null
     private var bagsJob: Job? = null
+
+    /** The customer's current location, passed on to the bag detail screen. */
+    val currentOrigin: PlaceResult? get() = origin.value
 
     init {
         loadBags()
@@ -56,19 +63,22 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
         _uiState.update { it.copy(isLoading = true, loadFailed = false) }
         bagsJob = viewModelScope.launch {
             try {
-                repository.observeActiveBags().combine(origin) { bags, place -> bags to place }
-                    .collectLatest { (bags, place) ->
+                combine(
+                    repository.observeActiveBags(),
+                    storeRepository.observeAllStores(),
+                    origin
+                ) { bags, stores, place -> Triple(bags, stores.associateBy { it.id }, place) }
+                    .collectLatest { (bags, stores, place) ->
                         val nearby = if (place == null) emptyList() else bags.mapNotNull { bag ->
                             val point = bag.location ?: return@mapNotNull null
                             val pickupEnd = bag.pickupEnd ?: return@mapNotNull null
                             if (!bag.active || bag.quantityLeft <= 0) {
                                 return@mapNotNull null
                             }
-                            val distance = FloatArray(1)
-                            Location.distanceBetween(
-                                place.latitude, place.longitude, point.latitude, point.longitude, distance
-                            )
-                            NearbyBag(bag, distance[0] / 1000f, pickupEnd.toDate().time)
+                            val meters = OsmGeoPoint(place.latitude, place.longitude)
+                                .distanceToAsDouble(OsmGeoPoint(point.latitude, point.longitude))
+                            val city = stores[bag.storeId]?.city.orEmpty()
+                            NearbyBag(bag, city, meters / 1000.0, pickupEnd.toDate().time)
                         }.sortedWith(compareBy({ it.distanceKm }, { it.bag.title }, { it.bag.id }))
 
                         while (true) {

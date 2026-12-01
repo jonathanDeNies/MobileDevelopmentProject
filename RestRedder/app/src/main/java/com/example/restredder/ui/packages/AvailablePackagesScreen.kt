@@ -55,6 +55,7 @@ import com.example.restredder.ui.components.Base64Image
 fun AvailablePackagesScreen(
     onBack: () -> Unit,
     onChooseLocation: () -> Unit,
+    onBagClick: (bagId: String) -> Unit,
     viewModel: AvailableBagsViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -134,7 +135,9 @@ fun AvailablePackagesScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(state.bags, key = { it.bag.id }) { nearby -> NearbyBagCard(nearby) }
+                    items(state.bags, key = { it.bag.id }) { nearby ->
+                        NearbyBagCard(nearby, onClick = { onBagClick(nearby.bag.id) })
+                    }
                 }
             }
         }
@@ -142,11 +145,11 @@ fun AvailablePackagesScreen(
 }
 
 @Composable
-private fun NearbyBagCard(nearby: NearbyBag) {
+private fun NearbyBagCard(nearby: NearbyBag, onClick: () -> Unit) {
     val bag = nearby.bag
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    BagListingCard {
+    BagListingCard(onClick = onClick) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -191,11 +194,21 @@ private fun NearbyBagCard(nearby: NearbyBag) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Rounded to whole km; the detail screen shows the exact distance.
+                    val km = Math.round(nearby.distanceKm)
+                    val distance = if (km < 1) stringResource(R.string.buyer_bag_distance_under_1)
+                        else stringResource(R.string.buyer_bag_distance_rounded, km)
                     Icon(Icons.Outlined.Place, null, Modifier.size(18.dp), tint = colors.secondary)
                     Text(
-                        stringResource(R.string.buyer_bag_distance, nearby.distanceKm),
+                        if (nearby.city.isNotBlank()) {
+                            stringResource(R.string.buyer_bag_city_distance, nearby.city, distance)
+                        } else {
+                            distance
+                        },
                         style = typography.bodyMedium,
-                        color = colors.onSurfaceVariant
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Surface(

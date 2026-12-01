@@ -24,14 +24,14 @@ import com.example.restredder.R
 import com.example.restredder.data.model.Bag
 
 @Composable
-internal fun BagListingCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder()
-    ) {
-        content()
+internal fun BagListingCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val border = CardDefaults.outlinedCardBorder()
+    if (onClick != null) {
+        Card(onClick, Modifier.fillMaxWidth(), shape = shape, colors = colors, border = border) { content() }
+    } else {
+        Card(Modifier.fillMaxWidth(), shape = shape, colors = colors, border = border) { content() }
     }
 }
 

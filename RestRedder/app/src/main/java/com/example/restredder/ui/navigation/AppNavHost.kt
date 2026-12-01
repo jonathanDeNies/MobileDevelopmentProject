@@ -18,10 +18,15 @@ import com.example.restredder.ui.auth.RegisterScreen
 import com.example.restredder.ui.home.HomeScreen
 import com.example.restredder.ui.location.LocationPickerScreen
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_ADDRESS
+import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_CITY
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_LATITUDE
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_LONGITUDE
 import com.example.restredder.ui.packages.AvailablePackagesScreen
 import com.example.restredder.ui.packages.AvailableBagsViewModel
+import com.example.restredder.ui.packages.BagDetailScreen
+import com.example.restredder.ui.packages.BagDetailViewModel.Companion.ARG_BAG_ID
+import com.example.restredder.ui.packages.BagDetailViewModel.Companion.ARG_ORIGIN_LAT
+import com.example.restredder.ui.packages.BagDetailViewModel.Companion.ARG_ORIGIN_LON
 import com.example.restredder.ui.packages.CreateBagScreen
 import com.example.restredder.ui.packages.CreateBagViewModel.Companion.BAG_ID
 import com.example.restredder.ui.packages.CreateBagViewModel.Companion.STORE_ID
@@ -43,12 +48,22 @@ object Routes {
     const val STORE_BAGS = "store_bags/{$STORE_ID}"
     const val EDIT_BAG = "edit_bag/{$STORE_ID}/{$BAG_ID}"
     const val LOCATION_PICKER =
-        "location_picker?$ARG_LATITUDE={$ARG_LATITUDE}&$ARG_LONGITUDE={$ARG_LONGITUDE}&$ARG_ADDRESS={$ARG_ADDRESS}"
+        "location_picker?$ARG_LATITUDE={$ARG_LATITUDE}&$ARG_LONGITUDE={$ARG_LONGITUDE}" +
+            "&$ARG_ADDRESS={$ARG_ADDRESS}&$ARG_CITY={$ARG_CITY}"
+    const val BAG_DETAIL =
+        "bag_detail/{$ARG_BAG_ID}?$ARG_ORIGIN_LAT={$ARG_ORIGIN_LAT}&$ARG_ORIGIN_LON={$ARG_ORIGIN_LON}"
 
     fun createBag(storeId: String) = "create_bag/${Uri.encode(storeId)}"
     fun storeBags(storeId: String) = "store_bags/${Uri.encode(storeId)}"
     fun editBag(storeId: String, bagId: String) =
         "edit_bag/${Uri.encode(storeId)}/${Uri.encode(bagId)}"
+
+    // origin = the customer's location, used to show how far away the store is.
+    fun bagDetail(bagId: String, origin: PlaceResult?): String {
+        val route = "bag_detail/${Uri.encode(bagId)}"
+        return if (origin == null) route
+        else "$route?$ARG_ORIGIN_LAT=${origin.latitude}&$ARG_ORIGIN_LON=${origin.longitude}"
+    }
 
     fun locationPicker(current: PlaceResult?): String =
         if (current == null) {
@@ -56,7 +71,8 @@ object Routes {
         } else {
             "location_picker?$ARG_LATITUDE=${current.latitude}" +
                     "&$ARG_LONGITUDE=${current.longitude}" +
-                    "&$ARG_ADDRESS=${Uri.encode(current.address)}"
+                    "&$ARG_ADDRESS=${Uri.encode(current.address)}" +
+                    "&$ARG_CITY=${Uri.encode(current.city)}"
         }
 }
 
@@ -64,14 +80,16 @@ object Routes {
 private const val RESULT_LATITUDE = "picked_latitude"
 private const val RESULT_LONGITUDE = "picked_longitude"
 private const val RESULT_ADDRESS = "picked_address"
+private const val RESULT_CITY = "picked_city"
 
 /** Reads and removes the location sent back by the location picker, if there is one. */
 private fun SavedStateHandle.takePickedLocation(): PlaceResult? {
     val latitude = remove<Double>(RESULT_LATITUDE)
     val longitude = remove<Double>(RESULT_LONGITUDE)
     val address = remove<String>(RESULT_ADDRESS).orEmpty()
+    val city = remove<String>(RESULT_CITY).orEmpty()
     return if (latitude != null && longitude != null) {
-        PlaceResult(latitude, longitude, address)
+        PlaceResult(latitude, longitude, address, city)
     } else {
         null
     }
@@ -140,8 +158,30 @@ fun AppNavHost(
             AvailablePackagesScreen(
                 onBack = { navController.popBackStack() },
                 onChooseLocation = { navController.navigate(Routes.locationPicker(null)) },
+                onBagClick = { bagId ->
+                    navController.navigate(Routes.bagDetail(bagId, availableBagsViewModel.currentOrigin))
+                },
                 viewModel = availableBagsViewModel
             )
+        }
+
+        composable(
+            route = Routes.BAG_DETAIL,
+            arguments = listOf(
+                navArgument(ARG_BAG_ID) { type = NavType.StringType },
+                navArgument(ARG_ORIGIN_LAT) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(ARG_ORIGIN_LON) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) {
+            BagDetailScreen(onBack = { navController.popBackStack() })
         }
 
         composable(Routes.MY_STORES) { entry ->
@@ -163,7 +203,7 @@ fun AppNavHost(
                 onChangeLocation = { store ->
                     navController.navigate(
                         Routes.locationPicker(
-                            PlaceResult(store.latitude, store.longitude, store.address)
+                            PlaceResult(store.latitude, store.longitude, store.address, store.city)
                         )
                     )
                 },
@@ -221,7 +261,7 @@ fun AppNavHost(
 
         composable(
             route = Routes.LOCATION_PICKER,
-            arguments = listOf(ARG_LATITUDE, ARG_LONGITUDE, ARG_ADDRESS).map { name ->
+            arguments = listOf(ARG_LATITUDE, ARG_LONGITUDE, ARG_ADDRESS, ARG_CITY).map { name ->
                 navArgument(name) {
                     type = NavType.StringType
                     nullable = true
@@ -236,6 +276,7 @@ fun AppNavHost(
                         set(RESULT_LATITUDE, place.latitude)
                         set(RESULT_LONGITUDE, place.longitude)
                         set(RESULT_ADDRESS, place.address)
+                        set(RESULT_CITY, place.city)
                     }
                     navController.popBackStack()
                 }

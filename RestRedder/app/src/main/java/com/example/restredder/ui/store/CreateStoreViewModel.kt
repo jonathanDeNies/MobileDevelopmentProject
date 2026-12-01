@@ -147,6 +147,7 @@ class CreateStoreViewModel(application: Application) : AndroidViewModel(applicat
                 latitude = location.latitude,
                 longitude = location.longitude,
                 address = location.address,
+                city = location.city,
                 photoBase64 = state.photoBase64
             )
 

@@ -7,6 +7,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.map
+import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.tasks.await
 
 class StoreRepository(
@@ -19,6 +21,7 @@ class StoreRepository(
         latitude: Double,
         longitude: Double,
         address: String,
+        city: String,
         photoBase64: String
     ): Result<Unit> {
         return try {
@@ -32,6 +35,7 @@ class StoreRepository(
                 latitude = latitude,
                 longitude = longitude,
                 address = address,
+                city = city,
                 photoBase64 = photoBase64
             )
 
@@ -63,7 +67,8 @@ class StoreRepository(
         storeId: String,
         latitude: Double,
         longitude: Double,
-        address: String
+        address: String,
+        city: String
     ): Result<Unit> {
         return try {
             firestore.collection("stores")
@@ -72,7 +77,8 @@ class StoreRepository(
                     mapOf(
                         "latitude" to latitude,
                         "longitude" to longitude,
-                        "address" to address
+                        "address" to address,
+                        "city" to city
                     )
                 )
                 .await()
@@ -81,6 +87,16 @@ class StoreRepository(
             Result.failure(e)
         }
     }
+
+    /** Live list of all stores (for customers). */
+    fun observeAllStores(): Flow<List<Store>> =
+        firestore.collection("stores").snapshots()
+            .map { snapshot -> snapshot.toObjects(Store::class.java) }
+
+    /** Live store; null when it was deleted. */
+    fun observeStore(storeId: String): Flow<Store?> =
+        firestore.collection("stores").document(storeId).snapshots()
+            .map { snapshot -> snapshot.toObject(Store::class.java) }
 
     /**
      * Live list of the logged-in merchant's stores, sorted by name.

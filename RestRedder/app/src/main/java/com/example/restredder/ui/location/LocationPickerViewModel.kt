@@ -40,8 +40,9 @@ class LocationPickerViewModel(
         val latitude = savedStateHandle.get<String>(ARG_LATITUDE)?.toDoubleOrNull()
         val longitude = savedStateHandle.get<String>(ARG_LONGITUDE)?.toDoubleOrNull()
         val address = savedStateHandle.get<String>(ARG_ADDRESS).orEmpty()
+        val city = savedStateHandle.get<String>(ARG_CITY).orEmpty()
         if (latitude != null && longitude != null) {
-            _uiState.update { it.copy(selected = PlaceResult(latitude, longitude, address)) }
+            _uiState.update { it.copy(selected = PlaceResult(latitude, longitude, address, city)) }
         }
     }
 
@@ -110,10 +111,10 @@ class LocationPickerViewModel(
         // Only the last tap matters: cancel a lookup that is still waiting.
         addressJob?.cancel()
         addressJob = viewModelScope.launch {
-            val address = repository.reverse(latitude, longitude).getOrDefault("")
+            val found = repository.reverse(latitude, longitude).getOrDefault(place)
             _uiState.update { state ->
                 if (state.selected == place) {
-                    state.copy(selected = place.copy(address = address), isLoadingAddress = false)
+                    state.copy(selected = found, isLoadingAddress = false)
                 } else {
                     state
                 }
@@ -131,5 +132,6 @@ class LocationPickerViewModel(
         const val ARG_LATITUDE = "lat"
         const val ARG_LONGITUDE = "lon"
         const val ARG_ADDRESS = "address"
+        const val ARG_CITY = "city"
     }
 }

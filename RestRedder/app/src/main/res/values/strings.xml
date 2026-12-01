@@ -14,6 +14,17 @@
     <string name="buyer_bag_price">€%1$.2f</string>
     <string name="buyer_bag_remaining">%1$d left</string>
     <string name="buyer_bag_distance">%1$.1f km</string>
+    <string name="buyer_bag_city_distance">Municipality: %1$s · %2$s</string>
+    <string name="buyer_bag_distance_rounded">%1$d km</string>
+    <string name="buyer_bag_distance_under_1">&lt; 1 km</string>
+    <string name="bag_detail_title">Bag details</string>
+    <string name="bag_detail_description">Description</string>
+    <string name="bag_detail_pickup">Pickup</string>
+    <string name="bag_detail_where">Where</string>
+    <string name="bag_detail_distance">%1$.1f km from your location</string>
+    <string name="bag_detail_address_unknown">Address unknown</string>
+    <string name="bag_detail_unavailable">This bag is no longer available.</string>
+    <string name="bag_detail_error">Could not load this bag.</string>
 
     <string name="login_title">Log in to RestRedder</string>
     <string name="email_label">Email</string>

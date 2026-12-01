@@ -19,8 +19,13 @@ class GeocodingRepository(
             .mapNotNull { it.toPlaceResult() }
     }
 
-    suspend fun reverse(latitude: Double, longitude: Double): Result<String> = request {
-        api.reverse(latitude, longitude, language = language()).displayName.orEmpty()
+    suspend fun reverse(latitude: Double, longitude: Double): Result<PlaceResult> = request {
+        val place = api.reverse(latitude, longitude, language = language())
+        PlaceResult(
+            latitude, longitude,
+            address = place.displayName.orEmpty(),
+            city = place.address?.municipalityName().orEmpty()
+        )
     }
 
     private suspend fun <T> request(block: suspend () -> T): Result<T> {
@@ -38,7 +43,9 @@ class GeocodingRepository(
     private fun NominatimPlace.toPlaceResult(): PlaceResult? {
         val latitude = lat?.toDoubleOrNull() ?: return null
         val longitude = lon?.toDoubleOrNull() ?: return null
-        return PlaceResult(latitude, longitude, displayName.orEmpty())
+        return PlaceResult(
+            latitude, longitude, displayName.orEmpty(), address?.municipalityName().orEmpty()
+        )
     }
 
     companion object {
