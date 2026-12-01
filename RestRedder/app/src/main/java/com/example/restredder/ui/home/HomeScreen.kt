@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddBusiness
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Storefront
@@ -58,6 +59,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(
     onAvailablePackagesClick: () -> Unit,
+    onMapClick: () -> Unit,
     onMyStoresClick: () -> Unit,
     onAddStoreClick: () -> Unit,
     onLoggedOut: () -> Unit,
@@ -109,6 +111,7 @@ fun HomeScreen(
                     HomeContent(
                         uiState = uiState,
                         onAvailablePackagesClick = onAvailablePackagesClick,
+                        onMapClick = onMapClick,
                         onMyStoresClick = onMyStoresClick,
                         onAddStoreClick = onAddStoreClick
                     )
@@ -122,6 +125,7 @@ fun HomeScreen(
 private fun HomeContent(
     uiState: HomeUiState,
     onAvailablePackagesClick: () -> Unit,
+    onMapClick: () -> Unit,
     onMyStoresClick: () -> Unit,
     onAddStoreClick: () -> Unit
 ) {
@@ -169,8 +173,14 @@ private fun HomeContent(
                     onClick = onAvailablePackagesClick,
                     modifier = Modifier.weight(1f)
                 )
-                // Keeps the tile at half width, like the merchant tiles.
-                Spacer(modifier = Modifier.weight(1f))
+                HomeTile(
+                    icon = Icons.Filled.Map,
+                    labelRes = R.string.map_button,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = onMapClick,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }

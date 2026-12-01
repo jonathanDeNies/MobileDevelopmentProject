@@ -1,22 +1,13 @@
 package com.example.restredder.ui.packages
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Application
-import android.content.Context
-import android.content.pm.PackageManager
-import android.location.Location
-import android.location.LocationManager
-import android.os.CancellationSignal
-import androidx.core.content.ContextCompat
-import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.restredder.data.location.DeviceLocationProvider
 import com.example.restredder.data.model.Bag
 import com.example.restredder.data.model.PlaceResult
 import com.example.restredder.data.repository.BagRepository
 import com.example.restredder.data.repository.StoreRepository
-import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -26,8 +17,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
 import org.osmdroid.util.GeoPoint as OsmGeoPoint
 
 // distanceKm is only used for sorting; city is the store's municipality ("" when unknown).
@@ -45,6 +34,7 @@ data class AvailableBagsUiState(
 class AvailableBagsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = BagRepository()
     private val storeRepository = StoreRepository()
+    private val locationProvider = DeviceLocationProvider(application)
     private val origin = MutableStateFlow<PlaceResult?>(null)
     private val _uiState = MutableStateFlow(AvailableBagsUiState())
     val uiState = _uiState.asStateFlow()
@@ -103,7 +93,7 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
         _uiState.update { it.copy(isFindingLocation = true, locationUnavailable = false) }
         locationJob = viewModelScope.launch {
             val location = try {
-                currentLocation()
+                locationProvider.currentLocation()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: RuntimeException) {
@@ -125,33 +115,5 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
     private fun updateLocation(place: PlaceResult) {
         origin.value = place
         _uiState.update { it.copy(hasLocation = true, isFindingLocation = false, locationUnavailable = false) }
-    }
-
-    @SuppressLint("MissingPermission")
-    private suspend fun currentLocation(): Location? {
-        val context = getApplication<Application>()
-        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        if (!fine && !coarse) return null
-
-        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        if (!LocationManagerCompat.isLocationEnabled(manager)) return null
-        val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .filter { (fine || it != LocationManager.GPS_PROVIDER) && manager.isProviderEnabled(it) }
-        for (provider in providers) {
-            val location = withTimeoutOrNull(8_000L) {
-                suspendCancellableCoroutine<Location?> { continuation ->
-                    val signal = CancellationSignal()
-                    continuation.invokeOnCancellation { signal.cancel() }
-                    LocationManagerCompat.getCurrentLocation(
-                        manager, provider, signal, ContextCompat.getMainExecutor(context)
-                    ) { result -> continuation.resume(result) }
-                }
-            }
-            if (location != null) return location
-        }
-        return null
     }
 }

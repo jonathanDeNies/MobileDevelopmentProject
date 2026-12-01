@@ -26,6 +26,24 @@
     <string name="bag_detail_unavailable">This bag is no longer available.</string>
     <string name="bag_detail_error">Could not load this bag.</string>
 
+    <string name="map_button">Map</string>
+    <string name="map_title">Stores on the map</string>
+    <string name="map_location_explanation">Allow location to see yourself on the map.</string>
+    <string name="map_location_unavailable">Could not get your location.</string>
+    <string name="map_no_stores">No stores have bags available right now.</string>
+    <string name="map_stores_error">Could not load the stores.</string>
+    <string name="map_view_store">View</string>
+    <string name="map_close_store">Close</string>
+    <plurals name="map_bags_left">
+        <item quantity="one">%1$d bag left</item>
+        <item quantity="other">%1$d bags left</item>
+    </plurals>
+    <string name="store_detail_title">Store</string>
+    <string name="store_detail_bags">Available bags</string>
+    <string name="store_detail_no_bags">This store has no bags available right now.</string>
+    <string name="store_detail_unavailable">This store no longer exists.</string>
+    <string name="store_detail_error">Could not load this store.</string>
+
     <string name="login_title">Log in to RestRedder</string>
     <string name="email_label">Email</string>
     <string name="password_label">Password</string>

@@ -17,6 +17,7 @@ import com.example.restredder.ui.auth.LoginScreen
 import com.example.restredder.ui.auth.RegisterScreen
 import com.example.restredder.ui.home.HomeScreen
 import com.example.restredder.ui.location.LocationPickerScreen
+import com.example.restredder.ui.map.CustomerMapScreen
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_ADDRESS
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_CITY
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_LATITUDE
@@ -35,6 +36,8 @@ import com.example.restredder.ui.store.CreateStoreScreen
 import com.example.restredder.ui.store.CreateStoreViewModel
 import com.example.restredder.ui.store.MyStoresScreen
 import com.example.restredder.ui.store.MyStoresViewModel
+import com.example.restredder.ui.store.StoreDetailScreen
+import com.example.restredder.ui.store.StoreDetailViewModel.Companion.ARG_STORE_ID
 
 object Routes {
     const val LOGIN = "login"
@@ -42,6 +45,7 @@ object Routes {
     const val FORGOT_PASSWORD = "forgot_password"
     const val HOME = "home"
     const val AVAILABLE_PACKAGES = "available_packages"
+    const val CUSTOMER_MAP = "customer_map"
     const val MY_STORES = "my_stores"
     const val CREATE_STORE = "create_store"
     const val CREATE_BAG = "create_bag/{$STORE_ID}"
@@ -52,6 +56,8 @@ object Routes {
             "&$ARG_ADDRESS={$ARG_ADDRESS}&$ARG_CITY={$ARG_CITY}"
     const val BAG_DETAIL =
         "bag_detail/{$ARG_BAG_ID}?$ARG_ORIGIN_LAT={$ARG_ORIGIN_LAT}&$ARG_ORIGIN_LON={$ARG_ORIGIN_LON}"
+    const val STORE_DETAIL =
+        "store_detail/{$ARG_STORE_ID}?$ARG_ORIGIN_LAT={$ARG_ORIGIN_LAT}&$ARG_ORIGIN_LON={$ARG_ORIGIN_LON}"
 
     fun createBag(storeId: String) = "create_bag/${Uri.encode(storeId)}"
     fun storeBags(storeId: String) = "store_bags/${Uri.encode(storeId)}"
@@ -61,6 +67,13 @@ object Routes {
     // origin = the customer's location, used to show how far away the store is.
     fun bagDetail(bagId: String, origin: PlaceResult?): String {
         val route = "bag_detail/${Uri.encode(bagId)}"
+        return if (origin == null) route
+        else "$route?$ARG_ORIGIN_LAT=${origin.latitude}&$ARG_ORIGIN_LON=${origin.longitude}"
+    }
+
+    // origin = the customer's location, used to show how far away the store is.
+    fun storeDetail(storeId: String, origin: PlaceResult?): String {
+        val route = "store_detail/${Uri.encode(storeId)}"
         return if (origin == null) route
         else "$route?$ARG_ORIGIN_LAT=${origin.latitude}&$ARG_ORIGIN_LON=${origin.longitude}"
     }
@@ -134,6 +147,9 @@ fun AppNavHost(
                 onAvailablePackagesClick = {
                     navController.navigate(Routes.AVAILABLE_PACKAGES)
                 },
+                onMapClick = {
+                    navController.navigate(Routes.CUSTOMER_MAP)
+                },
                 onMyStoresClick = {
                     navController.navigate(Routes.MY_STORES)
                 },
@@ -182,6 +198,39 @@ fun AppNavHost(
             )
         ) {
             BagDetailScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.CUSTOMER_MAP) {
+            CustomerMapScreen(
+                onBack = { navController.popBackStack() },
+                onViewStore = { storeId, origin ->
+                    navController.navigate(Routes.storeDetail(storeId, origin))
+                }
+            )
+        }
+
+        composable(
+            route = Routes.STORE_DETAIL,
+            arguments = listOf(
+                navArgument(ARG_STORE_ID) { type = NavType.StringType },
+                navArgument(ARG_ORIGIN_LAT) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(ARG_ORIGIN_LON) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) {
+            StoreDetailScreen(
+                onBack = { navController.popBackStack() },
+                onBagClick = { bagId, origin ->
+                    navController.navigate(Routes.bagDetail(bagId, origin))
+                }
+            )
         }
 
         composable(Routes.MY_STORES) { entry ->

@@ -53,6 +53,11 @@ class BagRepository(
 
     fun observeActiveBags(): Flow<List<Bag>> = observeBags(bags.whereEqualTo("active", true))
 
+    /** Online bags of one store, for customers (they may not read offline bags). */
+    fun observeActiveStoreBags(storeId: String): Flow<List<Bag>> =
+        observeBags(bags.whereEqualTo("storeId", storeId).whereEqualTo("active", true))
+            .map { result -> result.sortedBy { it.pickupStart } }
+
     // Realtime: every change in Firestore emits a new list.
     private fun observeBags(query: Query): Flow<List<Bag>> =
         query.snapshots().map { snapshot -> snapshot.toObjects(Bag::class.java) }
