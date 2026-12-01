@@ -1,6 +1,7 @@
 package com.example.restredder.ui.home
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddBusiness
 import androidx.compose.material.icons.filled.Map
@@ -45,10 +47,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -150,54 +150,40 @@ private fun HomeContent(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (uiState.isMerchant) {
                 HomeTile(
                     icon = Icons.Filled.Storefront,
                     labelRes = R.string.my_stores_button,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    onClick = onMyStoresClick,
-                    modifier = Modifier.weight(1f)
+                    descriptionRes = R.string.home_my_stores_description,
+                    onClick = onMyStoresClick
                 )
                 HomeTile(
                     icon = Icons.Filled.AddBusiness,
                     labelRes = R.string.add_store_button,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    onClick = onAddStoreClick,
-                    modifier = Modifier.weight(1f)
+                    descriptionRes = R.string.home_add_store_description,
+                    onClick = onAddStoreClick
                 )
             } else {
                 HomeTile(
                     icon = Icons.Filled.ShoppingBag,
                     labelRes = R.string.available_packages_button,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    onClick = onAvailablePackagesClick,
-                    modifier = Modifier.weight(1f)
+                    descriptionRes = R.string.home_available_packages_description,
+                    onClick = onAvailablePackagesClick
                 )
                 HomeTile(
                     icon = Icons.Filled.Map,
                     labelRes = R.string.map_button,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    onClick = onMapClick,
-                    modifier = Modifier.weight(1f)
+                    descriptionRes = R.string.home_map_description,
+                    onClick = onMapClick
+                )
+                HomeTile(
+                    icon = Icons.Filled.Receipt,
+                    labelRes = R.string.my_orders_button,
+                    descriptionRes = R.string.home_my_orders_description,
+                    onClick = onMyOrdersClick
                 )
             }
-        }
-
-        if (!uiState.isMerchant) {
-            Spacer(modifier = Modifier.height(12.dp))
-            HomeTile(
-                icon = Icons.Filled.Receipt,
-                labelRes = R.string.my_orders_button,
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                onClick = onMyOrdersClick,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }
@@ -206,36 +192,46 @@ private fun HomeContent(
 private fun HomeTile(
     icon: ImageVector,
     @StringRes labelRes: Int,
-    containerColor: Color,
-    contentColor: Color,
+    @StringRes descriptionRes: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
+    // One calm style for every action: white card, thin border, green accent on the icon only.
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor
-        ),
-        modifier = modifier
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface, contentColor = colors.onSurface),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        modifier = modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 24.dp, horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = colors.primary.copy(alpha = 0.10f),
+                contentColor = colors.primary,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(text = stringResource(labelRes), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = stringResource(descriptionRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
             Icon(
-                imageVector = icon,
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                modifier = Modifier.size(36.dp)
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = stringResource(labelRes),
-                style = MaterialTheme.typography.titleSmall,
-                textAlign = TextAlign.Center
+                tint = colors.outline
             )
         }
     }
