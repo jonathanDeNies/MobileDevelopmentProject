@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -48,7 +46,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
-import com.example.restredder.ui.components.Base64Image
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -150,37 +147,18 @@ private fun NearbyBagCard(nearby: NearbyBag, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     BagListingCard(onClick = onClick) {
+        BagPhotoBanner(bag)
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val thumbnailShape = RoundedCornerShape(14.dp)
-                if (bag.photoBase64.isNotBlank()) {
-                    Base64Image(bag.photoBase64, null, Modifier.size(72.dp).clip(thumbnailShape))
-                } else {
-                    Surface(
-                        modifier = Modifier.size(72.dp),
-                        shape = thumbnailShape,
-                        color = colors.secondaryContainer,
-                        contentColor = colors.onSecondaryContainer
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.ShoppingBag, null, Modifier.size(28.dp))
-                        }
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        bag.storeName, style = typography.labelLarge, color = colors.secondary,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
-                    )
-                    Text(bag.title, style = typography.titleMedium)
-                    BagPrice(bag)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    bag.storeName, style = typography.labelLarge, color = colors.secondary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(bag.title, style = typography.titleMedium)
+                BagPrice(bag)
             }
             HorizontalDivider(color = colors.outlineVariant)
             BagPickupWindow(bag)

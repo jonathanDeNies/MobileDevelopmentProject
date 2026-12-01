@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -46,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
 import com.example.restredder.data.model.Bag
+import com.example.restredder.ui.components.Base64Image
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -159,6 +162,25 @@ private fun BagCard(bag: Bag, onEdit: () -> Unit, onAction: (BagAction) -> Unit)
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val thumbnailShape = RoundedCornerShape(14.dp)
+                if (bag.photoBase64.isNotBlank()) {
+                    Base64Image(
+                        bag.photoBase64,
+                        stringResource(R.string.bag_photo_preview),
+                        Modifier.size(72.dp).clip(thumbnailShape)
+                    )
+                } else {
+                    Surface(
+                        modifier = Modifier.size(72.dp),
+                        shape = thumbnailShape,
+                        color = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.ShoppingBag, null, Modifier.size(28.dp))
+                        }
+                    }
+                }
                 Text(bag.title, Modifier.weight(1f), style = typography.titleMedium)
                 Surface(
                     shape = RoundedCornerShape(50),

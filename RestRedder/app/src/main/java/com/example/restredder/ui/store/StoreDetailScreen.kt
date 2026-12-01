@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +48,7 @@ import com.example.restredder.data.model.StoreCategory
 import com.example.restredder.ui.components.Base64Image
 import com.example.restredder.ui.components.MapPicker
 import com.example.restredder.ui.packages.BagListingCard
+import com.example.restredder.ui.packages.BagPhotoBanner
 import com.example.restredder.ui.packages.BagPickupWindow
 import com.example.restredder.ui.packages.BagPrice
 
@@ -188,36 +188,14 @@ private fun StoreInfo(store: Store, distanceKm: Double?) {
 private fun StoreBagCard(bag: Bag, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     BagListingCard(onClick = onClick) {
+        BagPhotoBanner(bag)
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val thumbnailShape = RoundedCornerShape(14.dp)
-                if (bag.photoBase64.isNotBlank()) {
-                    Base64Image(bag.photoBase64, null, Modifier.size(72.dp).clip(thumbnailShape))
-                } else {
-                    Surface(
-                        modifier = Modifier.size(72.dp),
-                        shape = thumbnailShape,
-                        color = colors.secondaryContainer,
-                        contentColor = colors.onSecondaryContainer
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.ShoppingBag, null, Modifier.size(28.dp))
-                        }
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(bag.title, style = MaterialTheme.typography.titleMedium)
-                    BagPrice(bag)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(bag.title, style = MaterialTheme.typography.titleMedium)
+                BagPrice(bag)
             }
             HorizontalDivider(color = colors.outlineVariant)
             Row(

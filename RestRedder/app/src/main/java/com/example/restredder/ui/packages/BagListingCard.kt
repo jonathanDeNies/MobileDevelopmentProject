@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.example.restredder.R
 import com.example.restredder.data.model.Bag
+import com.example.restredder.ui.components.Base64Image
 
 @Composable
 internal fun BagListingCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
@@ -32,6 +34,17 @@ internal fun BagListingCard(onClick: (() -> Unit)? = null, content: @Composable 
         Card(onClick, Modifier.fillMaxWidth(), shape = shape, colors = colors, border = border) { content() }
     } else {
         Card(Modifier.fillMaxWidth(), shape = shape, colors = colors, border = border) { content() }
+    }
+}
+
+@Composable
+internal fun BagPhotoBanner(bag: Bag) {
+    if (bag.photoBase64.isNotBlank()) {
+        Base64Image(
+            bag.photoBase64,
+            stringResource(R.string.bag_photo_preview),
+            Modifier.fillMaxWidth().height(150.dp)
+        )
     }
 }
 
