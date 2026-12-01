@@ -27,7 +27,7 @@ import org.osmdroid.views.overlay.Marker
 // Center of Belgium, used when no location is selected yet.
 private const val DEFAULT_LATITUDE = 50.85
 private const val DEFAULT_LONGITUDE = 4.35
-private const val DEFAULT_ZOOM = 8.0
+private const val DEFAULT_ZOOM = 10.0
 private const val PIN_ZOOM = 16.0
 private const val ANIMATION_MS = 600L
 
