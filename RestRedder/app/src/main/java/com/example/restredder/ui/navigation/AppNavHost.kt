@@ -199,7 +199,15 @@ fun AppNavHost(
         ) {
             BagDetailScreen(
                 onBack = { navController.popBackStack() },
-                onSoldOut = { navController.popBackStack(Routes.HOME, inclusive = false) }
+                onSoldOut = {
+                    // Back to the list if it's on the back stack (keeps its location and scroll position).
+                    if (!navController.popBackStack(Routes.AVAILABLE_PACKAGES, inclusive = false)) {
+                        // Came from the map or a store page: open the list fresh, with Home under it.
+                        navController.navigate(Routes.AVAILABLE_PACKAGES) {
+                            popUpTo(Routes.HOME)
+                        }
+                    }
+                }
             )
         }
 
