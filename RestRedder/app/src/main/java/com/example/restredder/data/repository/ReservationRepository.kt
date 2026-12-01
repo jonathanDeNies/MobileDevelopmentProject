@@ -5,12 +5,19 @@ import com.example.restredder.data.model.Reservation
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.tasks.await
 
 class NotSignedInException : Exception()
 
 /** Fewer bags are left than the customer asked for. */
 class NotEnoughBagsException(val quantityLeft: Int) : Exception()
+
+/** Not the customer's reservation, already cancelled or picked up, or without pickup time. */
+class ReservationNotCancellableException : Exception()
+
+/** Cancelling is only possible before the pickup window starts. */
+class PickupStartedException : Exception()
 
 class ReservationRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
@@ -66,6 +73,56 @@ class ReservationRepository(
                 )
             )
             bag.quantityLeft - quantity
+        }.await()
+    }
+
+    /**
+     * Cancels the customer's reservation before pickup starts and gives the bags back.
+     * When the bag was deleted in the meantime, only the reservation is cancelled.
+     */
+    suspend fun cancel(reservationId: String) {
+        val uid = auth.currentUser?.uid ?: throw NotSignedInException()
+        try {
+            runCancel(reservationId, uid, giveBagsBack = true)
+        } catch (e: FirebaseFirestoreException) {
+            // A deleted bag can't be updated. Retry without it: the rules only allow
+            // that when the bag really is gone, so this can't skip giving bags back.
+            val gone = e.code == FirebaseFirestoreException.Code.NOT_FOUND ||
+                e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+            if (!gone || e.cause != null) throw e
+            runCancel(reservationId, uid, giveBagsBack = false)
+        }
+    }
+
+    private suspend fun runCancel(reservationId: String, uid: String, giveBagsBack: Boolean) {
+        val reservationRef = reservations.document(reservationId)
+        firestore.runTransaction { transaction ->
+            val reservation = transaction.get(reservationRef).toObject(Reservation::class.java)
+            if (reservation == null || reservation.customerId != uid ||
+                reservation.status != Reservation.STATUS_RESERVED
+            ) {
+                throw ReservationNotCancellableException()
+            }
+            val pickupStart = reservation.pickupStart?.toDate()?.time ?: throw ReservationNotCancellableException()
+            if (pickupStart <= System.currentTimeMillis()) throw PickupStartedException()
+
+            transaction.update(
+                reservationRef,
+                mapOf(
+                    "status" to Reservation.STATUS_CANCELLED,
+                    "cancelledAt" to FieldValue.serverTimestamp()
+                )
+            )
+            if (giveBagsBack) {
+                // Increment instead of read + write: customers can't read a bag that's offline.
+                transaction.update(
+                    bags.document(reservation.bagId),
+                    mapOf(
+                        "quantityLeft" to FieldValue.increment(reservation.quantity.toLong()),
+                        "lastReservationId" to reservationId
+                    )
+                )
+            }
         }.await()
     }
 }

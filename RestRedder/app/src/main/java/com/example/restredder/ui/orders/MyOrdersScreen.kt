@@ -17,22 +17,33 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +55,7 @@ import com.example.restredder.data.local.ReservationEntity
 import com.example.restredder.data.model.Reservation
 import com.example.restredder.ui.packages.BagListingCard
 import java.util.Date
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,9 +64,26 @@ fun MyOrdersScreen(
     viewModel: MyOrdersViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+
+    val messageRes = state.messageRes
+    LaunchedEffect(messageRes) {
+        if (messageRes == null) return@LaunchedEffect
+        val message = resources.getString(messageRes)
+        // Own scope: clearing the message below must not cancel the snackbar.
+        scope.launch { snackbarHostState.showSnackbar(message) }
+        viewModel.onMessageShown()
+    }
+
+    state.confirmCancel?.let { order ->
+        CancelDialog(order, onConfirm = viewModel::confirmCancel, onDismiss = viewModel::dismissCancel)
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.my_orders_title)) },
@@ -89,11 +118,20 @@ fun MyOrdersScreen(
                     }
                     if (state.active.isNotEmpty()) {
                         item(key = "active_header") { SectionHeader(R.string.my_orders_active) }
-                        items(state.active, key = { it.id }) { OrderCard(it, isActive = true) }
+                        items(state.active, key = { it.order.id }) { item ->
+                            OrderCard(
+                                item = item,
+                                isActive = true,
+                                isCancelling = state.cancellingId == item.order.id,
+                                onCancel = { viewModel.askCancel(item.order) }
+                            )
+                        }
                     }
                     if (state.past.isNotEmpty()) {
                         item(key = "past_header") { SectionHeader(R.string.my_orders_past) }
-                        items(state.past, key = { it.id }) { OrderCard(it, isActive = false) }
+                        items(state.past, key = { it.order.id }) { item ->
+                            OrderCard(item = item, isActive = false, isCancelling = false, onCancel = {})
+                        }
                     }
                 }
             }
@@ -131,7 +169,13 @@ private fun SectionHeader(titleRes: Int) {
 }
 
 @Composable
-private fun OrderCard(order: ReservationEntity, isActive: Boolean) {
+private fun OrderCard(
+    item: OrderItem,
+    isActive: Boolean,
+    isCancelling: Boolean,
+    onCancel: () -> Unit
+) {
+    val order = item.order
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     BagListingCard {
@@ -176,6 +220,7 @@ private fun OrderCard(order: ReservationEntity, isActive: Boolean) {
                     color = if (isActive) colors.primary else colors.onSurfaceVariant
                 )
             }
+            if (isActive) CancelSection(order, item.canCancel, isCancelling, onCancel)
         }
     }
 }
@@ -223,4 +268,65 @@ private fun StatusChipSurface(label: String, container: Color, content: Color) {
             style = MaterialTheme.typography.labelMedium
         )
     }
+}
+
+/** Cancel button with the deadline, or a note once pickup has started. */
+@Composable
+private fun CancelSection(
+    order: ReservationEntity,
+    canCancel: Boolean,
+    isCancelling: Boolean,
+    onCancel: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    if (!canCancel) {
+        Text(
+            stringResource(R.string.cancel_pickup_started),
+            style = typography.bodySmall,
+            color = colors.onSurfaceVariant
+        )
+        return
+    }
+    val start = order.pickupStartMillis ?: return
+    val timeFormat = DateFormat.getTimeFormat(LocalContext.current)
+    Text(
+        stringResource(R.string.cancel_until, timeFormat.format(Date(start))),
+        style = typography.bodySmall,
+        color = colors.onSurfaceVariant
+    )
+    OutlinedButton(
+        onClick = onCancel,
+        enabled = !isCancelling,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error)
+    ) {
+        if (isCancelling) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        } else {
+            Text(stringResource(R.string.cancel_reservation_button))
+        }
+    }
+}
+
+@Composable
+private fun CancelDialog(order: ReservationEntity, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.EventBusy, null, tint = MaterialTheme.colorScheme.error) },
+        title = { Text(stringResource(R.string.cancel_dialog_title)) },
+        text = {
+            Text(
+                stringResource(R.string.cancel_dialog_message, order.quantity, order.bagTitle, order.storeName)
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.cancel_reservation_button), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel_keep)) }
+        }
+    )
 }
