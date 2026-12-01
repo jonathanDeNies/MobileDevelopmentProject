@@ -63,7 +63,7 @@
     <string name="error_stores_permission">You don\'t have permission to view these stores.</string>
     <string name="delete_store_description">Delete %1$s</string>
     <string name="delete_store_title">Delete %1$s?</string>
-    <string name="delete_store_message">This store will be removed permanently. You can\'t undo this.</string>
+    <string name="delete_store_message">This store and all of its bags will be removed permanently. You can\'t undo this.</string>
     <string name="delete_button">Delete</string>
     <string name="cancel_button">Cancel</string>
     <string name="error_delete_store_failed">Couldn\'t delete the store. Try again.</string>

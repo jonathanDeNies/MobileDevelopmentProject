@@ -49,13 +49,31 @@ class StoreRepository(
         }
     }
 
-    /** Permanently deletes a store. Firestore rules only allow this for the owner. */
+    /**
+     * Permanently deletes a store together with all of its bags.
+     * Firestore rules only allow this for the owner.
+     * Bags are deleted in batches (max 500 writes per batch); the store itself goes
+     * in the last batch, so bag rules that look up the store still see it.
+     */
     suspend fun deleteStore(storeId: String): Result<Unit> {
         return try {
-            firestore.collection("stores")
-                .document(storeId)
-                .delete()
+            val storeRef = firestore.collection("stores").document(storeId)
+            val bagRefs = firestore.collection("bags")
+                .whereEqualTo("storeId", storeId)
+                .get()
                 .await()
+                .documents
+                .map { it.reference }
+
+            val chunks = bagRefs.chunked(MAX_BATCH_WRITES - 1)
+            chunks.dropLast(1).forEach { chunk ->
+                firestore.batch().apply { chunk.forEach { delete(it) } }.commit().await()
+            }
+            firestore.batch().apply {
+                chunks.lastOrNull()?.forEach { delete(it) }
+                delete(storeRef)
+            }.commit().await()
+
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -123,5 +141,9 @@ class StoreRepository(
             }
 
         awaitClose { registration.remove() }
+    }
+
+    private companion object {
+        const val MAX_BATCH_WRITES = 500
     }
 }
