@@ -87,8 +87,22 @@ fun BagDetailScreen(
     }
 
     val bag = state.bag
-    val canReserve = !state.isLoading && !state.loadFailed && !state.isUnavailable && bag != null
-    if (state.showSoldOutDialog && bag != null) {
+    val canReserve = !state.isLoading && !state.loadFailed && !state.isUnavailable &&
+        !state.showLastBagsDialog && bag != null
+    val lastBagsQuantity = state.lastBagsQuantity
+    if (lastBagsQuantity != null) {
+        AlertDialog(
+            onDismissRequest = {},
+            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+            title = { Text(stringResource(R.string.last_bags_title)) },
+            text = {
+                Text(stringResource(R.string.last_bags_message, lastBagsQuantity, bag?.title.orEmpty()))
+            },
+            confirmButton = {
+                TextButton(onClick = onSoldOut) { Text(stringResource(R.string.sold_out_ok)) }
+            }
+        )
+    } else if (state.showSoldOutDialog && bag != null) {
         AlertDialog(
             onDismissRequest = {},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -136,7 +150,12 @@ fun BagDetailScreen(
             )
         }
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        // Blurred behind the sold-out and last-bags popups.
+        val blurred = state.showSoldOutDialog || state.showLastBagsDialog
+        Box(
+            Modifier.padding(padding).fillMaxSize()
+                .then(if (blurred) Modifier.blur(8.dp) else Modifier)
+        ) {
             when {
                 state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 state.loadFailed -> Column(
@@ -146,12 +165,8 @@ fun BagDetailScreen(
                     Text(stringResource(R.string.bag_detail_error), textAlign = TextAlign.Center)
                     TextButton(onClick = viewModel::load) { Text(stringResource(R.string.buyer_retry)) }
                 }
-                // Sold out while open: keep the details, blurred behind the popup.
-                state.isSoldOut && bag != null -> Box(
-                    if (state.showSoldOutDialog) Modifier.blur(8.dp) else Modifier
-                ) {
-                    BagDetailContent(bag, state)
-                }
+                // Sold out while open: keep the details visible behind the popup.
+                state.isSoldOut && bag != null -> BagDetailContent(bag, state)
                 state.isUnavailable || bag == null -> Text(
                     stringResource(R.string.bag_detail_unavailable),
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),

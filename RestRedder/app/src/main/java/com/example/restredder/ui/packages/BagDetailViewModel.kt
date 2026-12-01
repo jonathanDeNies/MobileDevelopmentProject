@@ -38,10 +38,12 @@ data class BagDetailUiState(
     val reserve: ReserveUiState = ReserveUiState(),
     // Still online and in its pickup window, but every bag is reserved.
     val isSoldOut: Boolean = false,
-    // This customer reserved the last bags; they get the success message instead of the popup.
-    val soldOutByMe: Boolean = false
+    // Set when this customer reserved the last bags: they get their own popup, not "sold out".
+    val lastBagsQuantity: Int? = null
 ) {
-    val showSoldOutDialog: Boolean get() = isSoldOut && !soldOutByMe && !reserve.isReserving
+    val showSoldOutDialog: Boolean
+        get() = isSoldOut && lastBagsQuantity == null && !reserve.isReserving
+    val showLastBagsDialog: Boolean get() = lastBagsQuantity != null
 
     // The store's current position; falls back to the copy on the bag.
     val storeLatitude: Double? get() = store?.latitude ?: bag?.location?.latitude
@@ -157,10 +159,12 @@ class BagDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
             try {
                 val quantityLeft = reservationRepository.reserve(bagId, reserve.quantity)
                 _uiState.update {
-                    it.copy(
-                        reserve = ReserveUiState(reservedQuantity = reserve.quantity),
-                        soldOutByMe = it.soldOutByMe || quantityLeft == 0
-                    )
+                    if (quantityLeft == 0) {
+                        // The popup replaces the snackbar for the last buyer.
+                        it.copy(reserve = ReserveUiState(), lastBagsQuantity = reserve.quantity)
+                    } else {
+                        it.copy(reserve = ReserveUiState(reservedQuantity = reserve.quantity))
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
