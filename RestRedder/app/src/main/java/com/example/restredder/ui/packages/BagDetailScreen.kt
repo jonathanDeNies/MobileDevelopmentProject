@@ -1,5 +1,6 @@
 package com.example.restredder.ui.packages
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -55,6 +59,7 @@ import com.example.restredder.R
 import com.example.restredder.data.model.Bag
 import com.example.restredder.ui.components.Base64Image
 import com.example.restredder.ui.components.MapPicker
+import com.example.restredder.ui.components.PhotoViewerDialog
 import com.example.restredder.ui.components.PickupCodeCard
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -221,7 +226,12 @@ private fun BagDetailContent(bag: Bag, state: BagDetailUiState) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (bag.photoBase64.isNotBlank()) {
-            Base64Image(bag.photoBase64, null, photoModifier)
+            var viewerOpen by rememberSaveable { mutableStateOf(false) }
+            val photoDescription = stringResource(R.string.bag_photo_preview)
+            Base64Image(bag.photoBase64, photoDescription, photoModifier.clickable { viewerOpen = true })
+            if (viewerOpen) {
+                PhotoViewerDialog(bag.photoBase64, photoDescription) { viewerOpen = false }
+            }
         } else {
             Surface(photoModifier, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
                 Box(contentAlignment = Alignment.Center) {

@@ -24,6 +24,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -41,8 +45,13 @@ fun PhotoCard(
     onRemove: () -> Unit,
     enabled: Boolean = true
 ) {
+    var viewerOpen by rememberSaveable { mutableStateOf(false) }
+    if (viewerOpen) {
+        PhotoViewerDialog(photoBase64, stringResource(previewDescription)) { viewerOpen = false }
+    }
+
     Card(
-        onClick = onClick,
+        onClick = { if (photoBase64.isBlank()) onClick() else viewerOpen = true },
         enabled = enabled && !isProcessing,
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
@@ -111,6 +120,8 @@ fun PhotoCard(
                     }
 
                     Surface(
+                        onClick = onClick,
+                        enabled = enabled,
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
                         modifier = Modifier

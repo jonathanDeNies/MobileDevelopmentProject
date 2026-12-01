@@ -169,6 +169,7 @@
     <string name="choose_from_gallery">Choose from gallery</string>
     <string name="take_photo">Take a photo</string>
     <string name="store_photo_preview">Store photo</string>
+    <string name="photo_viewer_close">Close photo</string>
     <string name="store_photo_description">Photo of %1$s</string>
     <string name="error_photo_failed">Couldn\'t use this photo. Try another one.</string>
     <string name="error_photo_too_large">This photo is too large. Try another one.</string>

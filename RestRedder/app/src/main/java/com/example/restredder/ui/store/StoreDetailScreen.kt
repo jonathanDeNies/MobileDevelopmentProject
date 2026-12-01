@@ -1,5 +1,6 @@
 package com.example.restredder.ui.store
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +51,7 @@ import com.example.restredder.data.model.Store
 import com.example.restredder.data.model.StoreCategory
 import com.example.restredder.ui.components.Base64Image
 import com.example.restredder.ui.components.MapPicker
+import com.example.restredder.ui.components.PhotoViewerDialog
 import com.example.restredder.ui.packages.BagListingCard
 import com.example.restredder.ui.packages.BagPhotoBanner
 import com.example.restredder.ui.packages.BagPickupWindow
@@ -129,11 +134,12 @@ private fun StoreInfo(store: Store, distanceKm: Double?) {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (store.photoBase64.isNotBlank()) {
-            Base64Image(
-                store.photoBase64,
-                stringResource(R.string.store_photo_description, store.name),
-                photoModifier
-            )
+            var viewerOpen by rememberSaveable { mutableStateOf(false) }
+            val photoDescription = stringResource(R.string.store_photo_description, store.name)
+            Base64Image(store.photoBase64, photoDescription, photoModifier.clickable { viewerOpen = true })
+            if (viewerOpen) {
+                PhotoViewerDialog(store.photoBase64, photoDescription) { viewerOpen = false }
+            }
         } else {
             Surface(photoModifier, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
                 Box(contentAlignment = Alignment.Center) {
