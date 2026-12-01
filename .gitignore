@@ -140,5 +140,6 @@ bin/
 # Windows
 Thumbs.db
 
-# Android Studio per-machine run target
-.idea/deploymentTargetSelector.xml
+# Android Studio per-machine settings (selected device, Device Manager layout)
+**/.idea/deploymentTargetSelector.xml
+**/.idea/deviceManager.xml
