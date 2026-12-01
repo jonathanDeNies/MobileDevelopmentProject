@@ -14,7 +14,7 @@
     <string name="buyer_bag_price">€%1$.2f</string>
     <string name="buyer_bag_remaining">%1$d left</string>
     <string name="buyer_bag_distance">%1$.1f km</string>
-    <string name="buyer_bag_city_distance">Municipality: %1$s · %2$s</string>
+    <string name="buyer_bag_city_distance">%1$s · %2$s</string>
     <string name="buyer_bag_distance_rounded">%1$d km</string>
     <string name="buyer_bag_distance_under_1">&lt; 1 km</string>
     <string name="bag_detail_title">Bag details</string>
