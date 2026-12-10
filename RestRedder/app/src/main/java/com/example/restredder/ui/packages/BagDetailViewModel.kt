@@ -1,14 +1,16 @@
 package com.example.restredder.ui.packages
 
+import android.app.Application
 import androidx.annotation.StringRes
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.restredder.R
 import com.example.restredder.data.model.Bag
 import com.example.restredder.data.model.Store
 import com.example.restredder.data.repository.BagRepository
 import com.example.restredder.data.repository.BagUnavailableException
+import com.example.restredder.data.repository.FavoritesRepository
 import com.example.restredder.data.repository.NotEnoughBagsException
 import com.example.restredder.data.repository.NotSignedInException
 import com.example.restredder.data.repository.ReservationRepository
@@ -39,8 +41,11 @@ data class BagDetailUiState(
     // Still online and in its pickup window, but every bag is reserved.
     val isSoldOut: Boolean = false,
     // Set after a successful reservation: the popup with the pickup code.
-    val reserved: ReservedInfo? = null
+    val reserved: ReservedInfo? = null,
+    val favoriteStoreIds: Set<String> = emptySet()
 ) {
+    val isStoreFavorite: Boolean get() = bag != null && bag.storeId in favoriteStoreIds
+
     // Waits until the pickup code popup is closed.
     val showSoldOutDialog: Boolean
         get() = isSoldOut && reserved == null && !reserve.isReserving
@@ -67,10 +72,13 @@ data class ReserveUiState(
     @StringRes val errorRes: Int? = null
 )
 
-class BagDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
+class BagDetailViewModel(application: Application, savedStateHandle: SavedStateHandle) :
+    AndroidViewModel(application) {
     private val bagRepository = BagRepository()
     private val storeRepository = StoreRepository()
     private val reservationRepository = ReservationRepository()
+    private val favoritesRepository = FavoritesRepository(application)
+    private val customerId = favoritesRepository.currentCustomerId()
 
     private val bagId: String = checkNotNull(savedStateHandle[ARG_BAG_ID])
     private val originLatitude = savedStateHandle.get<String>(ARG_ORIGIN_LAT)?.toDoubleOrNull()
@@ -82,6 +90,28 @@ class BagDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     init {
         load()
+        // Separate from the load job, so Retry does not stop it.
+        if (customerId != null) {
+            viewModelScope.launch {
+                favoritesRepository.observeFavoriteIds(customerId).collect { ids ->
+                    _uiState.update { it.copy(favoriteStoreIds = ids) }
+                }
+            }
+        }
+    }
+
+    fun toggleStoreFavorite() {
+        val customerId = customerId ?: return
+        val state = _uiState.value
+        val storeId = state.bag?.storeId ?: return
+        viewModelScope.launch {
+            if (state.isStoreFavorite) {
+                favoritesRepository.remove(customerId, storeId)
+            } else {
+                val store = state.store ?: return@launch
+                favoritesRepository.add(customerId, storeId, store.name, store.address, store.city)
+            }
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -123,6 +123,12 @@
     <string name="store_detail_title">Store</string>
     <string name="favorite_add">Add to favorites</string>
     <string name="favorite_remove">Remove from favorites</string>
+    <string name="bag_store_favorite_add">Save store</string>
+    <string name="bag_store_favorite_saved">Saved store</string>
+    <string name="bag_store_favorite_add_description">Add %1$s to favorites</string>
+    <string name="bag_store_favorite_remove_description">Remove %1$s from favorites</string>
+    <string name="bag_store_favorite_added">%1$s added to your favorite stores</string>
+    <string name="bag_store_favorite_removed">%1$s removed from your favorite stores</string>
     <string name="store_detail_bags">Available bags</string>
     <string name="store_detail_no_bags">This store has no bags available right now.</string>
     <string name="store_detail_unavailable">This store no longer exists.</string>
