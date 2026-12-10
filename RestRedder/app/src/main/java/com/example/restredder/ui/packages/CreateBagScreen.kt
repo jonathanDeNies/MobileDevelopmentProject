@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -35,10 +36,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -194,6 +199,9 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
     }
 }
 
+// Width of the Material time picker's clock; wider text would stretch the dialog.
+private val CLOCK_WIDTH = 256.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PickupTimeButton(
@@ -255,12 +263,25 @@ private fun PickupTimeButton(
                 }
             }
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 TimePicker(state = pickerState)
-                if (!isValid) {
+                // Only an end time can be too early. The text always takes up its space and is
+                // only made visible when needed, so the dialog doesn't move when it appears.
+                if (after != null || !isValid) {
                     Text(
-                        stringResource(R.string.bag_error_pickup),
-                        color = MaterialTheme.colorScheme.error
+                        stringResource(R.string.bag_error_pickup_end),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .width(CLOCK_WIDTH)
+                            .then(
+                                // Invisible, and skipped by screen readers.
+                                if (isValid) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
+                            )
                     )
                 }
             }

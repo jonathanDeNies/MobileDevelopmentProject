@@ -232,6 +232,7 @@
     <string name="bag_error_price">Enter positive amounts with up to two decimal places. The price must be at most the original value.</string>
     <string name="bag_error_quantity">Enter a whole quantity of at least one.</string>
     <string name="bag_error_pickup">Enter valid pickup times for today. The end must be after the start and still in the future.</string>
+    <string name="bag_error_pickup_end">The end must be after the start and still in the future.</string>
     <string name="bag_error_store">This store is no longer available for publishing.</string>
     <string name="bag_error_permission">Firestore denied a request while publishing. Ask the project administrator to check the store and bag permissions.</string>
     <string name="bag_error_publish">The bag could not be published. Try again.</string>
