@@ -112,7 +112,6 @@
     <string name="map_no_stores">No stores have bags available right now.</string>
     <string name="map_stores_error">Could not load the stores.</string>
     <string name="map_view_store">View</string>
-    <string name="map_close_store">Close</string>
     <plurals name="map_bags_left">
         <item quantity="one">%1$d bag left</item>
         <item quantity="other">%1$d bags left</item>

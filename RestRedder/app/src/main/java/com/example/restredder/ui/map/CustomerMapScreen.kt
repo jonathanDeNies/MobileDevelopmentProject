@@ -16,7 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -139,7 +140,8 @@ fun CustomerMapScreen(
                 SelectedStoreCard(
                     store = store,
                     onView = { onViewStore(store.storeId, state.myLocation) },
-                    onClose = viewModel::clearSelection,
+                    isFavorite = store.storeId in state.favoriteIds,
+                    onToggleFavorite = { viewModel.toggleFavorite(store) },
                     modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
                 )
             }
@@ -179,7 +181,8 @@ private fun MapMessageCard(
 private fun SelectedStoreCard(
     store: StoreMarker,
     onView: () -> Unit,
-    onClose: () -> Unit,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -208,8 +211,16 @@ private fun SelectedStoreCard(
                 )
             }
             Button(onClick = onView) { Text(stringResource(R.string.map_view_store)) }
-            IconButton(onClick = onClose) {
-                Icon(Icons.Filled.Close, stringResource(R.string.map_close_store))
+            IconButton(onClick = onToggleFavorite) {
+                if (isFavorite) {
+                    Icon(
+                        Icons.Filled.Favorite,
+                        stringResource(R.string.favorite_remove),
+                        tint = colors.primary
+                    )
+                } else {
+                    Icon(Icons.Outlined.FavoriteBorder, stringResource(R.string.favorite_add))
+                }
             }
         }
     }
