@@ -1,8 +1,9 @@
 package com.example.restredder.ui.location
 
+import android.app.Application
 import androidx.annotation.StringRes
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.restredder.R
 import com.example.restredder.data.model.PlaceResult
@@ -24,11 +25,13 @@ data class LocationPickerUiState(
     @StringRes val errorMessageRes: Int? = null
 )
 
+// AndroidViewModel: the address cache (Room) needs the app context.
 class LocationPickerViewModel(
+    application: Application,
     savedStateHandle: SavedStateHandle
-) : ViewModel() {
+) : AndroidViewModel(application) {
 
-    private val repository = GeocodingRepository()
+    private val repository = GeocodingRepository(application)
 
     private val _uiState = MutableStateFlow(LocationPickerUiState())
     val uiState = _uiState.asStateFlow()

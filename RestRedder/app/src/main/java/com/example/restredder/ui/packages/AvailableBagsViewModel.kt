@@ -7,6 +7,7 @@ import com.example.restredder.data.location.DeviceLocationProvider
 import com.example.restredder.data.model.Bag
 import com.example.restredder.data.model.PlaceResult
 import com.example.restredder.data.repository.BagRepository
+import com.example.restredder.data.repository.GeocodingRepository
 import com.example.restredder.data.repository.StoreRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -26,6 +27,8 @@ data class AvailableBagsUiState(
     val hasLocation: Boolean = false,
     val isFindingLocation: Boolean = false,
     val locationUnavailable: Boolean = false,
+    // Municipality of the customer's location; "" while looking it up or when unknown.
+    val municipality: String = "",
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
     val bags: List<NearbyBag> = emptyList()
@@ -34,12 +37,14 @@ data class AvailableBagsUiState(
 class AvailableBagsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = BagRepository()
     private val storeRepository = StoreRepository()
+    private val geocodingRepository = GeocodingRepository(application)
     private val locationProvider = DeviceLocationProvider(application)
     private val origin = MutableStateFlow<PlaceResult?>(null)
     private val _uiState = MutableStateFlow(AvailableBagsUiState())
     val uiState = _uiState.asStateFlow()
     private var locationJob: Job? = null
     private var bagsJob: Job? = null
+    private var municipalityJob: Job? = null
 
     /** The customer's current location, passed on to the bag detail screen. */
     val currentOrigin: PlaceResult? get() = origin.value
@@ -114,6 +119,23 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
 
     private fun updateLocation(place: PlaceResult) {
         origin.value = place
-        _uiState.update { it.copy(hasLocation = true, isFindingLocation = false, locationUnavailable = false) }
+        _uiState.update {
+            it.copy(
+                hasLocation = true, isFindingLocation = false, locationUnavailable = false,
+                municipality = ""
+            )
+        }
+        findMunicipality(place)
+    }
+
+    // Runs next to loading the bags: the list doesn't wait for the name.
+    private fun findMunicipality(place: PlaceResult) {
+        // Only the latest location matters.
+        municipalityJob?.cancel()
+        municipalityJob = viewModelScope.launch {
+            val name = geocodingRepository.municipality(place.latitude, place.longitude)
+                .getOrDefault("")
+            _uiState.update { it.copy(municipality = name) }
+        }
     }
 }

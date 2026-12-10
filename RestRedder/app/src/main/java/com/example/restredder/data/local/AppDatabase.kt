@@ -7,9 +7,14 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [ReservationEntity::class], version = 2, exportSchema = false)
+@Database(
+    entities = [ReservationEntity::class, CachedAddress::class],
+    version = 3,
+    exportSchema = false
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun reservationDao(): ReservationDao
+    abstract fun cachedAddressDao(): CachedAddressDao
 
     companion object {
         @Volatile
@@ -22,11 +27,22 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // v3 adds the address cache.
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `cached_addresses` (`key` TEXT NOT NULL, " +
+                        "`displayName` TEXT NOT NULL, `city` TEXT NOT NULL, " +
+                        "`fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))"
+                )
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext, AppDatabase::class.java, "restredder.db"
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
             }
     }
 }

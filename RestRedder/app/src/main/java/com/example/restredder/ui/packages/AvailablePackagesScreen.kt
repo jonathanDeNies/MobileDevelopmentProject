@@ -76,22 +76,35 @@ fun AvailablePackagesScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.available_packages_button)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
-                    }
-                },
-                actions = {
-                    if (state.hasLocation) {
-                        TextButton(onClick = onChooseLocation) {
-                            Text(stringResource(R.string.buyer_change_location))
+            Column {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.available_packages_button)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
                         }
-                    }
-                },
-                windowInsets = WindowInsets(0)
-            )
+                    },
+                    actions = {
+                        if (state.hasLocation) {
+                            TextButton(onClick = onChooseLocation) {
+                                Text(stringResource(R.string.buyer_change_location))
+                            }
+                        }
+                    },
+                    windowInsets = WindowInsets(0)
+                )
+                if (state.hasLocation) {
+                    Text(
+                        if (state.municipality.isNotBlank()) {
+                            stringResource(R.string.buyer_bags_near_municipality, state.municipality)
+                        } else {
+                            stringResource(R.string.buyer_bags_near_you)
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
         }
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
