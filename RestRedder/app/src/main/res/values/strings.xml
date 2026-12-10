@@ -61,7 +61,11 @@
     <string name="nav_discover">Discover</string>
     <string name="nav_map">Map</string>
     <string name="nav_orders">Orders</string>
+    <string name="nav_favorites">Favorites</string>
     <string name="start_error">Could not load your account.</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_message">Tap the heart on a store to save it here.</string>
     <string name="my_orders_title">My orders</string>
     <string name="my_orders_active">Active</string>
     <string name="my_orders_past">Past</string>

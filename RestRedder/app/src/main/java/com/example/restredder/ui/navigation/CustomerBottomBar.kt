@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Search
@@ -27,7 +28,8 @@ private class CustomerTab(val route: String, val icon: ImageVector, @StringRes v
 private val customerTabs = listOf(
     CustomerTab(Routes.AVAILABLE_PACKAGES, Icons.Filled.Search, R.string.nav_discover),
     CustomerTab(Routes.CUSTOMER_MAP, Icons.Filled.Map, R.string.nav_map),
-    CustomerTab(Routes.MY_ORDERS, Icons.Filled.Receipt, R.string.nav_orders)
+    CustomerTab(Routes.MY_ORDERS, Icons.Filled.Receipt, R.string.nav_orders),
+    CustomerTab(Routes.FAVORITES, Icons.Filled.Favorite, R.string.nav_favorites)
 )
 
 // The bar also stays visible on the detail screens opened from a tab.

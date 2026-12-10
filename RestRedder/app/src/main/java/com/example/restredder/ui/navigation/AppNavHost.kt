@@ -24,6 +24,7 @@ import com.example.restredder.data.model.PlaceResult
 import com.example.restredder.ui.auth.ForgotPasswordScreen
 import com.example.restredder.ui.auth.LoginScreen
 import com.example.restredder.ui.auth.RegisterScreen
+import com.example.restredder.ui.favorites.FavoritesScreen
 import com.example.restredder.ui.home.HomeScreen
 import com.example.restredder.ui.home.StartScreen
 import com.example.restredder.ui.location.LocationPickerScreen
@@ -59,6 +60,7 @@ object Routes {
     const val AVAILABLE_PACKAGES = "available_packages"
     const val CUSTOMER_MAP = "customer_map"
     const val MY_ORDERS = "my_orders"
+    const val FAVORITES = "favorites"
     const val MY_STORES = "my_stores"
     const val CREATE_STORE = "create_store"
     const val CREATE_BAG = "create_bag/{$STORE_ID}"
@@ -271,6 +273,13 @@ fun AppNavHost(
 
             composable(Routes.MY_ORDERS) {
                 MyOrdersScreen(onLogOut = restartApp)
+            }
+
+            composable(Routes.FAVORITES) {
+                FavoritesScreen(
+                    onStoreClick = { storeId -> navController.navigate(Routes.storeDetail(storeId, null)) },
+                    onLogOut = restartApp
+                )
             }
 
             composable(Routes.MY_STORES) { entry ->
