@@ -24,6 +24,11 @@ class HomeViewModel(
     val uiState = _uiState.asStateFlow()
 
     init {
+        load()
+    }
+
+    fun load() {
+        _uiState.value = HomeUiState()
         viewModelScope.launch {
             val user = repository.getCurrentUser()
             _uiState.value = HomeUiState(

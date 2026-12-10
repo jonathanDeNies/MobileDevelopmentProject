@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Storefront
@@ -51,7 +50,6 @@ import com.example.restredder.ui.components.AccountMenuButton
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerMapScreen(
-    onBack: () -> Unit,
     onViewStore: (storeId: String, origin: PlaceResult?) -> Unit,
     onLogOut: () -> Unit,
     viewModel: CustomerMapViewModel = viewModel()
@@ -81,11 +79,6 @@ fun CustomerMapScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.map_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
-                    }
-                },
                 actions = { AccountMenuButton(onLogOut) },
                 windowInsets = WindowInsets(0)
             )

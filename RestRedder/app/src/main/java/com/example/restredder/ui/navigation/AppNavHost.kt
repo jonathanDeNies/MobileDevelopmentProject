@@ -2,15 +2,21 @@ package com.example.restredder.ui.navigation
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.restredder.MainActivity
@@ -19,6 +25,7 @@ import com.example.restredder.ui.auth.ForgotPasswordScreen
 import com.example.restredder.ui.auth.LoginScreen
 import com.example.restredder.ui.auth.RegisterScreen
 import com.example.restredder.ui.home.HomeScreen
+import com.example.restredder.ui.home.StartScreen
 import com.example.restredder.ui.location.LocationPickerScreen
 import com.example.restredder.ui.orders.MyOrdersScreen
 import com.example.restredder.ui.map.CustomerMapScreen
@@ -47,6 +54,7 @@ object Routes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val FORGOT_PASSWORD = "forgot_password"
+    const val START = "start"
     const val HOME = "home"
     const val AVAILABLE_PACKAGES = "available_packages"
     const val CUSTOMER_MAP = "customer_map"
@@ -129,238 +137,246 @@ fun AppNavHost(
         )
     }
 
-    val navigateToHome: () -> Unit = {
-        navController.navigate(Routes.HOME) {
+    val navigateToStart: () -> Unit = {
+        navController.navigate(Routes.START) {
             popUpTo(Routes.LOGIN) { inclusive = true }
         }
     }
 
-    NavHost(
-        navController = navController,
-        startDestination = startDestination,
-        modifier = modifier
-    ) {
-        composable(Routes.LOGIN) {
-            LoginScreen(
-                onLoggedIn = navigateToHome,
-                onRegisterClick = { navController.navigate(Routes.REGISTER) },
-                onForgotPasswordClick = { navController.navigate(Routes.FORGOT_PASSWORD) }
-            )
-        }
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
-        composable(Routes.FORGOT_PASSWORD) {
-            ForgotPasswordScreen(onBackToLogin = { navController.popBackStack() })
-        }
-
-        composable(Routes.REGISTER) {
-            RegisterScreen(onRegistered = navigateToHome)
-        }
-
-        composable(Routes.HOME) {
-            HomeScreen(
-                onAvailablePackagesClick = {
-                    navController.navigate(Routes.AVAILABLE_PACKAGES)
-                },
-                onMapClick = {
-                    navController.navigate(Routes.CUSTOMER_MAP)
-                },
-                onMyOrdersClick = {
-                    navController.navigate(Routes.MY_ORDERS)
-                },
-                onMyStoresClick = {
-                    navController.navigate(Routes.MY_STORES)
-                },
-                onAddStoreClick = {
-                    navController.navigate(Routes.CREATE_STORE)
-                },
-                onLoggedOut = restartApp
-            )
-        }
-
-        composable(Routes.AVAILABLE_PACKAGES) { entry ->
-            val availableBagsViewModel: AvailableBagsViewModel = viewModel()
-            LaunchedEffect(entry) {
-                entry.savedStateHandle.takePickedLocation()?.let { place ->
-                    availableBagsViewModel.useSelectedLocation(place.latitude, place.longitude)
-                }
-            }
-            AvailablePackagesScreen(
-                onBack = { navController.popBackStack() },
-                onChooseLocation = { navController.navigate(Routes.locationPicker(null)) },
-                onBagClick = { bagId ->
-                    navController.navigate(Routes.bagDetail(bagId, availableBagsViewModel.currentOrigin))
-                },
-                onLogOut = restartApp,
-                viewModel = availableBagsViewModel
-            )
-        }
-
-        composable(
-            route = Routes.BAG_DETAIL,
-            arguments = listOf(
-                navArgument(ARG_BAG_ID) { type = NavType.StringType },
-                navArgument(ARG_ORIGIN_LAT) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-                navArgument(ARG_ORIGIN_LON) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                }
-            )
+    Column(modifier = modifier.fillMaxSize()) {
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
+            modifier = Modifier.weight(1f)
         ) {
-            BagDetailScreen(
-                onBack = { navController.popBackStack() },
-                onSoldOut = {
-                    // Back to the list if it's on the back stack (keeps its location and scroll position).
-                    if (!navController.popBackStack(Routes.AVAILABLE_PACKAGES, inclusive = false)) {
-                        // Came from the map or a store page: open the list fresh, with Home under it.
-                        navController.navigate(Routes.AVAILABLE_PACKAGES) {
-                            popUpTo(Routes.HOME)
+            composable(Routes.LOGIN) {
+                LoginScreen(
+                    onLoggedIn = navigateToStart,
+                    onRegisterClick = { navController.navigate(Routes.REGISTER) },
+                    onForgotPasswordClick = { navController.navigate(Routes.FORGOT_PASSWORD) }
+                )
+            }
+
+            composable(Routes.FORGOT_PASSWORD) {
+                ForgotPasswordScreen(onBackToLogin = { navController.popBackStack() })
+            }
+
+            composable(Routes.REGISTER) {
+                RegisterScreen(onRegistered = navigateToStart)
+            }
+
+            composable(Routes.START) {
+                StartScreen(
+                    onResolved = { isMerchant ->
+                        navController.navigate(if (isMerchant) Routes.HOME else Routes.AVAILABLE_PACKAGES) {
+                            popUpTo(Routes.START) { inclusive = true }
                         }
-                    }
-                },
-                onOpenOrders = { navController.navigate(Routes.MY_ORDERS) }
-            )
-        }
-
-        composable(Routes.CUSTOMER_MAP) {
-            CustomerMapScreen(
-                onBack = { navController.popBackStack() },
-                onViewStore = { storeId, origin ->
-                    navController.navigate(Routes.storeDetail(storeId, origin))
-                },
-                onLogOut = restartApp
-            )
-        }
-
-        composable(
-            route = Routes.STORE_DETAIL,
-            arguments = listOf(
-                navArgument(ARG_STORE_ID) { type = NavType.StringType },
-                navArgument(ARG_ORIGIN_LAT) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-                navArgument(ARG_ORIGIN_LON) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                }
-            )
-        ) {
-            StoreDetailScreen(
-                onBack = { navController.popBackStack() },
-                onBagClick = { bagId, origin ->
-                    navController.navigate(Routes.bagDetail(bagId, origin))
-                }
-            )
-        }
-
-        composable(Routes.MY_ORDERS) {
-            MyOrdersScreen(onBack = { navController.popBackStack() }, onLogOut = restartApp)
-        }
-
-        composable(Routes.MY_STORES) { entry ->
-            val myStoresViewModel: MyStoresViewModel = viewModel()
-
-            // Runs again when coming back from the location picker.
-            LaunchedEffect(entry) {
-                entry.savedStateHandle.takePickedLocation()?.let { place ->
-                    myStoresViewModel.onLocationPicked(place)
-                }
+                    },
+                    onLogOut = restartApp
+                )
             }
 
-            MyStoresScreen(
-                onBack = { navController.popBackStack() },
-                onAddStore = { navController.navigate(Routes.CREATE_STORE) },
-                onStoreClick = { storeId ->
-                    navController.navigate(Routes.storeBags(storeId))
-                },
-                onChangeLocation = { store ->
-                    navController.navigate(
-                        Routes.locationPicker(
-                            PlaceResult(store.latitude, store.longitude, store.address, store.city)
+            composable(Routes.HOME) {
+                HomeScreen(
+                    onMyStoresClick = {
+                        navController.navigate(Routes.MY_STORES)
+                    },
+                    onAddStoreClick = {
+                        navController.navigate(Routes.CREATE_STORE)
+                    },
+                    onLoggedOut = restartApp
+                )
+            }
+
+            composable(Routes.AVAILABLE_PACKAGES) { entry ->
+                val availableBagsViewModel: AvailableBagsViewModel = viewModel()
+                LaunchedEffect(entry) {
+                    entry.savedStateHandle.takePickedLocation()?.let { place ->
+                        availableBagsViewModel.useSelectedLocation(place.latitude, place.longitude)
+                    }
+                }
+                AvailablePackagesScreen(
+                    onChooseLocation = { navController.navigate(Routes.locationPicker(null)) },
+                    onBagClick = { bagId ->
+                        navController.navigate(Routes.bagDetail(bagId, availableBagsViewModel.currentOrigin))
+                    },
+                    onLogOut = restartApp,
+                    viewModel = availableBagsViewModel
+                )
+            }
+
+            composable(
+                route = Routes.BAG_DETAIL,
+                arguments = listOf(
+                    navArgument(ARG_BAG_ID) { type = NavType.StringType },
+                    navArgument(ARG_ORIGIN_LAT) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument(ARG_ORIGIN_LON) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) {
+                BagDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    // The screen below is the list or a store page; both update live.
+                    onSoldOut = { navController.popBackStack() },
+                    onOpenOrders = {
+                        // Drop this bag and any saved Orders state, so the new order shows on top.
+                        navController.popBackStack(Routes.BAG_DETAIL, inclusive = true)
+                        navController.clearBackStack(Routes.MY_ORDERS)
+                        navigateToTab(navController, Routes.MY_ORDERS)
+                    }
+                )
+            }
+
+            composable(Routes.CUSTOMER_MAP) {
+                CustomerMapScreen(
+                    onViewStore = { storeId, origin ->
+                        navController.navigate(Routes.storeDetail(storeId, origin))
+                    },
+                    onLogOut = restartApp
+                )
+            }
+
+            composable(
+                route = Routes.STORE_DETAIL,
+                arguments = listOf(
+                    navArgument(ARG_STORE_ID) { type = NavType.StringType },
+                    navArgument(ARG_ORIGIN_LAT) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument(ARG_ORIGIN_LON) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) {
+                StoreDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onBagClick = { bagId, origin ->
+                        navController.navigate(Routes.bagDetail(bagId, origin))
+                    }
+                )
+            }
+
+            composable(Routes.MY_ORDERS) {
+                MyOrdersScreen(onLogOut = restartApp)
+            }
+
+            composable(Routes.MY_STORES) { entry ->
+                val myStoresViewModel: MyStoresViewModel = viewModel()
+
+                // Runs again when coming back from the location picker.
+                LaunchedEffect(entry) {
+                    entry.savedStateHandle.takePickedLocation()?.let { place ->
+                        myStoresViewModel.onLocationPicked(place)
+                    }
+                }
+
+                MyStoresScreen(
+                    onBack = { navController.popBackStack() },
+                    onAddStore = { navController.navigate(Routes.CREATE_STORE) },
+                    onStoreClick = { storeId ->
+                        navController.navigate(Routes.storeBags(storeId))
+                    },
+                    onChangeLocation = { store ->
+                        navController.navigate(
+                            Routes.locationPicker(
+                                PlaceResult(store.latitude, store.longitude, store.address, store.city)
+                            )
                         )
-                    )
-                },
-                viewModel = myStoresViewModel
-            )
-        }
-
-        composable(
-            route = Routes.STORE_BAGS,
-            arguments = listOf(navArgument(STORE_ID) { type = NavType.StringType })
-        ) { entry ->
-            val storeId = checkNotNull(entry.arguments?.getString(STORE_ID))
-            StoreBagsScreen(
-                onBack = { navController.popBackStack() },
-                onAdd = { navController.navigate(Routes.createBag(storeId)) },
-                onEdit = { bagId -> navController.navigate(Routes.editBag(storeId, bagId)) }
-            )
-        }
-
-        composable(
-            route = Routes.EDIT_BAG,
-            arguments = listOf(
-                navArgument(STORE_ID) { type = NavType.StringType },
-                navArgument(BAG_ID) { type = NavType.StringType }
-            )
-        ) {
-            CreateBagScreen(onBack = { navController.popBackStack() })
-        }
-
-        composable(
-            route = Routes.CREATE_BAG,
-            arguments = listOf(navArgument(STORE_ID) { type = NavType.StringType })
-        ) {
-            CreateBagScreen(onBack = { navController.popBackStack() })
-        }
-
-        composable(Routes.CREATE_STORE) { entry ->
-            val createStoreViewModel: CreateStoreViewModel = viewModel()
-
-            LaunchedEffect(entry) {
-                entry.savedStateHandle.takePickedLocation()?.let { place ->
-                    createStoreViewModel.onLocationPicked(place)
-                }
+                    },
+                    viewModel = myStoresViewModel
+                )
             }
 
-            CreateStoreScreen(
-                onBack = { navController.popBackStack() },
-                onChooseLocation = { current ->
-                    navController.navigate(Routes.locationPicker(current))
-                },
-                onStoreCreated = { navController.popBackStack() },
-                viewModel = createStoreViewModel
-            )
-        }
-
-        composable(
-            route = Routes.LOCATION_PICKER,
-            arguments = listOf(ARG_LATITUDE, ARG_LONGITUDE, ARG_ADDRESS, ARG_CITY).map { name ->
-                navArgument(name) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                }
+            composable(
+                route = Routes.STORE_BAGS,
+                arguments = listOf(navArgument(STORE_ID) { type = NavType.StringType })
+            ) { entry ->
+                val storeId = checkNotNull(entry.arguments?.getString(STORE_ID))
+                StoreBagsScreen(
+                    onBack = { navController.popBackStack() },
+                    onAdd = { navController.navigate(Routes.createBag(storeId)) },
+                    onEdit = { bagId -> navController.navigate(Routes.editBag(storeId, bagId)) }
+                )
             }
-        ) {
-            LocationPickerScreen(
-                onBack = { navController.popBackStack() },
-                onLocationConfirmed = { place ->
-                    navController.previousBackStackEntry?.savedStateHandle?.apply {
-                        set(RESULT_LATITUDE, place.latitude)
-                        set(RESULT_LONGITUDE, place.longitude)
-                        set(RESULT_ADDRESS, place.address)
-                        set(RESULT_CITY, place.city)
+
+            composable(
+                route = Routes.EDIT_BAG,
+                arguments = listOf(
+                    navArgument(STORE_ID) { type = NavType.StringType },
+                    navArgument(BAG_ID) { type = NavType.StringType }
+                )
+            ) {
+                CreateBagScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(
+                route = Routes.CREATE_BAG,
+                arguments = listOf(navArgument(STORE_ID) { type = NavType.StringType })
+            ) {
+                CreateBagScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.CREATE_STORE) { entry ->
+                val createStoreViewModel: CreateStoreViewModel = viewModel()
+
+                LaunchedEffect(entry) {
+                    entry.savedStateHandle.takePickedLocation()?.let { place ->
+                        createStoreViewModel.onLocationPicked(place)
                     }
-                    navController.popBackStack()
                 }
-            )
+
+                CreateStoreScreen(
+                    onBack = { navController.popBackStack() },
+                    onChooseLocation = { current ->
+                        navController.navigate(Routes.locationPicker(current))
+                    },
+                    onStoreCreated = { navController.popBackStack() },
+                    viewModel = createStoreViewModel
+                )
+            }
+
+            composable(
+                route = Routes.LOCATION_PICKER,
+                arguments = listOf(ARG_LATITUDE, ARG_LONGITUDE, ARG_ADDRESS, ARG_CITY).map { name ->
+                    navArgument(name) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                }
+            ) {
+                LocationPickerScreen(
+                    onBack = { navController.popBackStack() },
+                    onLocationConfirmed = { place ->
+                        navController.previousBackStackEntry?.savedStateHandle?.apply {
+                            set(RESULT_LATITUDE, place.latitude)
+                            set(RESULT_LONGITUDE, place.longitude)
+                            set(RESULT_ADDRESS, place.address)
+                            set(RESULT_CITY, place.city)
+                        }
+                        navController.popBackStack()
+                    }
+                )
+            }
+        }
+        // Short windows (split screen): hide the bar on detail screens so the content keeps room.
+        val isCompactHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+        val isDetail = currentRoute == Routes.STORE_DETAIL || currentRoute == Routes.BAG_DETAIL
+        if (showsCustomerBar(currentRoute) && !(isCompactHeight && isDetail)) {
+            CustomerBottomBar(navController)
         }
     }
 }

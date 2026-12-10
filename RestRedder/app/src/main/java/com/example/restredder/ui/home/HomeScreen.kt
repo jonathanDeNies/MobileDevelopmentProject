@@ -19,10 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddBusiness
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -59,9 +56,6 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onAvailablePackagesClick: () -> Unit,
-    onMapClick: () -> Unit,
-    onMyOrdersClick: () -> Unit,
     onMyStoresClick: () -> Unit,
     onAddStoreClick: () -> Unit,
     onLoggedOut: () -> Unit,
@@ -112,9 +106,6 @@ fun HomeScreen(
                 } else {
                     HomeContent(
                         uiState = uiState,
-                        onAvailablePackagesClick = onAvailablePackagesClick,
-                        onMapClick = onMapClick,
-                        onMyOrdersClick = onMyOrdersClick,
                         onMyStoresClick = onMyStoresClick,
                         onAddStoreClick = onAddStoreClick
                     )
@@ -127,9 +118,6 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     uiState: HomeUiState,
-    onAvailablePackagesClick: () -> Unit,
-    onMapClick: () -> Unit,
-    onMyOrdersClick: () -> Unit,
     onMyStoresClick: () -> Unit,
     onAddStoreClick: () -> Unit
 ) {
@@ -163,25 +151,6 @@ private fun HomeContent(
                     labelRes = R.string.add_store_button,
                     descriptionRes = R.string.home_add_store_description,
                     onClick = onAddStoreClick
-                )
-            } else {
-                HomeTile(
-                    icon = Icons.Filled.ShoppingBag,
-                    labelRes = R.string.available_packages_button,
-                    descriptionRes = R.string.home_available_packages_description,
-                    onClick = onAvailablePackagesClick
-                )
-                HomeTile(
-                    icon = Icons.Filled.Map,
-                    labelRes = R.string.map_button,
-                    descriptionRes = R.string.home_map_description,
-                    onClick = onMapClick
-                )
-                HomeTile(
-                    icon = Icons.Filled.Receipt,
-                    labelRes = R.string.my_orders_button,
-                    descriptionRes = R.string.home_my_orders_description,
-                    onClick = onMyOrdersClick
                 )
             }
         }

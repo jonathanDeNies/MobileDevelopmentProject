@@ -115,7 +115,7 @@ fun BagDetailScreen(
                 Surface(tonalElevation = 3.dp) {
                     Button(
                         onClick = viewModel::openReserveSheet,
-                        modifier = Modifier.fillMaxWidth().padding(16.dp).height(52.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp)
                     ) {
                         Text(stringResource(R.string.reserve_button))
                     }

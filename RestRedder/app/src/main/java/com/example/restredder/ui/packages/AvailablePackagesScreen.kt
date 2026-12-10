@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.FilterAltOff
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Tune
@@ -55,7 +54,6 @@ import com.example.restredder.ui.components.AccountMenuButton
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AvailablePackagesScreen(
-    onBack: () -> Unit,
     onChooseLocation: () -> Unit,
     onBagClick: (bagId: String) -> Unit,
     onLogOut: () -> Unit,
@@ -85,11 +83,6 @@ fun AvailablePackagesScreen(
             Column {
                 TopAppBar(
                     title = { Text(stringResource(R.string.available_packages_button)) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
-                        }
-                    },
                     actions = {
                         if (state.hasLocation) {
                             TextButton(onClick = onChooseLocation) {

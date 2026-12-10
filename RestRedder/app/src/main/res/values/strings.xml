@@ -55,12 +55,13 @@
     <string name="reserved_find_in_orders">You\'ll also find it in My orders.</string>
     <string name="reserved_done">Done</string>
     <string name="pickup_code_label">Pickup code</string>
-    <string name="home_available_packages_description">Surprise bags near you</string>
-    <string name="home_map_description">Stores around you</string>
-    <string name="home_my_orders_description">Your reservations</string>
     <string name="home_my_stores_description">Manage your stores and bags</string>
     <string name="home_add_store_description">Register a new store</string>
     <string name="my_orders_button">My orders</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_orders">Orders</string>
+    <string name="start_error">Could not load your account.</string>
     <string name="my_orders_title">My orders</string>
     <string name="my_orders_active">Active</string>
     <string name="my_orders_past">Past</string>
@@ -105,7 +106,6 @@
     <string name="reserve_error_permission">Firestore denied the reservation. Check that the reservation rules have been published.</string>
     <string name="reserve_error_generic">The reservation failed. Check your connection and try again.</string>
 
-    <string name="map_button">Map</string>
     <string name="map_title">Stores on the map</string>
     <string name="map_location_explanation">Allow location to see yourself on the map.</string>
     <string name="map_location_unavailable">Could not get your location.</string>

@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val startDestination =
-            if (AuthRepository().isLoggedIn()) Routes.HOME else Routes.LOGIN
+            if (AuthRepository().isLoggedIn()) Routes.START else Routes.LOGIN
 
         setContent {
             RestRedderTheme {
