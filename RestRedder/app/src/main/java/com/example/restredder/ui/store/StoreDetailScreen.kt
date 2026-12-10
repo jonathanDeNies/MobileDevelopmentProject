@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Storefront
@@ -74,6 +76,21 @@ fun StoreDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
+                    }
+                },
+                actions = {
+                    if (state.store != null || state.isFavorite) {
+                        IconButton(onClick = viewModel::toggleFavorite) {
+                            if (state.isFavorite) {
+                                Icon(
+                                    Icons.Filled.Favorite,
+                                    stringResource(R.string.favorite_remove),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Icon(Icons.Outlined.FavoriteBorder, stringResource(R.string.favorite_add))
+                            }
+                        }
                     }
                 },
                 windowInsets = WindowInsets(0)

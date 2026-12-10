@@ -8,13 +8,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [ReservationEntity::class, CachedAddress::class],
-    version = 3,
+    entities = [ReservationEntity::class, CachedAddress::class, FavoriteStore::class],
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun reservationDao(): ReservationDao
     abstract fun cachedAddressDao(): CachedAddressDao
+    abstract fun favoriteStoreDao(): FavoriteStoreDao
 
     companion object {
         @Volatile
@@ -38,11 +39,23 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // v4 adds favourite stores.
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `favorite_stores` (`customerId` TEXT NOT NULL, " +
+                        "`storeId` TEXT NOT NULL, `name` TEXT NOT NULL, `address` TEXT NOT NULL, " +
+                        "`city` TEXT NOT NULL, `addedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`customerId`, `storeId`))"
+                )
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext, AppDatabase::class.java, "restredder.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
             }
     }
 }

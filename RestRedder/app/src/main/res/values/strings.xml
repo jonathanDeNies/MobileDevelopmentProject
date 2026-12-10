@@ -118,6 +118,8 @@
         <item quantity="other">%1$d bags left</item>
     </plurals>
     <string name="store_detail_title">Store</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
     <string name="store_detail_bags">Available bags</string>
     <string name="store_detail_no_bags">This store has no bags available right now.</string>
     <string name="store_detail_unavailable">This store no longer exists.</string>
