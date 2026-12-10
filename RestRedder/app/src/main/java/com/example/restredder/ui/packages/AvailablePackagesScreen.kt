@@ -50,6 +50,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
+import com.example.restredder.ui.components.AccountMenuButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +58,7 @@ fun AvailablePackagesScreen(
     onBack: () -> Unit,
     onChooseLocation: () -> Unit,
     onBagClick: (bagId: String) -> Unit,
+    onLogOut: () -> Unit,
     viewModel: AvailableBagsViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -94,6 +96,7 @@ fun AvailablePackagesScreen(
                                 Text(stringResource(R.string.buyer_change_location))
                             }
                         }
+                        AccountMenuButton(onLogOut)
                     },
                     windowInsets = WindowInsets(0)
                 )

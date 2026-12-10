@@ -46,12 +46,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
 import com.example.restredder.data.model.PlaceResult
+import com.example.restredder.ui.components.AccountMenuButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerMapScreen(
     onBack: () -> Unit,
     onViewStore: (storeId: String, origin: PlaceResult?) -> Unit,
+    onLogOut: () -> Unit,
     viewModel: CustomerMapViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -84,6 +86,7 @@ fun CustomerMapScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
                     }
                 },
+                actions = { AccountMenuButton(onLogOut) },
                 windowInsets = WindowInsets(0)
             )
         }

@@ -59,6 +59,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
 import com.example.restredder.data.local.ReservationEntity
 import com.example.restredder.data.model.Reservation
+import com.example.restredder.ui.components.AccountMenuButton
 import com.example.restredder.ui.components.PickupCodeRow
 import com.example.restredder.ui.packages.BagListingCard
 import java.util.Date
@@ -68,6 +69,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MyOrdersScreen(
     onBack: () -> Unit,
+    onLogOut: () -> Unit,
     viewModel: MyOrdersViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -100,6 +102,7 @@ fun MyOrdersScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_button))
                     }
                 },
+                actions = { AccountMenuButton(onLogOut) },
                 windowInsets = WindowInsets(0)
             )
         }

@@ -1,9 +1,11 @@
 package com.example.restredder.ui.navigation
 
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -11,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.restredder.MainActivity
 import com.example.restredder.data.model.PlaceResult
 import com.example.restredder.ui.auth.ForgotPasswordScreen
 import com.example.restredder.ui.auth.LoginScreen
@@ -117,6 +120,15 @@ fun AppNavHost(
 ) {
     val navController = rememberNavController()
 
+    // Called after sign-out. A fresh activity leaves no navigation state or ViewModel of the old user.
+    val context = LocalContext.current
+    val restartApp: () -> Unit = {
+        context.startActivity(
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+    }
+
     val navigateToHome: () -> Unit = {
         navController.navigate(Routes.HOME) {
             popUpTo(Routes.LOGIN) { inclusive = true }
@@ -161,11 +173,7 @@ fun AppNavHost(
                 onAddStoreClick = {
                     navController.navigate(Routes.CREATE_STORE)
                 },
-                onLoggedOut = {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.HOME) { inclusive = true }
-                    }
-                }
+                onLoggedOut = restartApp
             )
         }
 
@@ -182,6 +190,7 @@ fun AppNavHost(
                 onBagClick = { bagId ->
                     navController.navigate(Routes.bagDetail(bagId, availableBagsViewModel.currentOrigin))
                 },
+                onLogOut = restartApp,
                 viewModel = availableBagsViewModel
             )
         }
@@ -222,7 +231,8 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() },
                 onViewStore = { storeId, origin ->
                     navController.navigate(Routes.storeDetail(storeId, origin))
-                }
+                },
+                onLogOut = restartApp
             )
         }
 
@@ -251,7 +261,7 @@ fun AppNavHost(
         }
 
         composable(Routes.MY_ORDERS) {
-            MyOrdersScreen(onBack = { navController.popBackStack() })
+            MyOrdersScreen(onBack = { navController.popBackStack() }, onLogOut = restartApp)
         }
 
         composable(Routes.MY_STORES) { entry ->

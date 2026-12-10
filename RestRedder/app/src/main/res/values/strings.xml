@@ -130,6 +130,7 @@
     <string name="login_button">Log in</string>
     <string name="login_no_account">No account yet? Register</string>
     <string name="logout_button">Log out</string>
+    <string name="account_menu">Account</string>
 
     <string name="home_greeting">Hi, %1$s</string>
     <string name="home_greeting_no_name">Hi there</string>
