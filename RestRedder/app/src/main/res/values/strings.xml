@@ -19,6 +19,21 @@
     <string name="buyer_bag_city_distance">%1$s · %2$s</string>
     <string name="buyer_bag_distance_rounded">%1$d km</string>
     <string name="buyer_bag_distance_under_1">&lt; 1 km</string>
+    <string name="filter_button">Filters</string>
+    <string name="filter_title">Filters</string>
+    <string name="filter_clear_all">Clear all</string>
+    <string name="filter_distance_label">Maximum distance</string>
+    <string name="filter_any_distance">Any distance</string>
+    <string name="filter_distance_max">%1$d+ km</string>
+    <string name="filter_map_description">Map with a circle of %1$d km around your location</string>
+    <string name="filter_map_description_any">Map of the stores around your location</string>
+    <string name="filter_category_label">Category</string>
+    <plurals name="filter_show_bags">
+        <item quantity="one">Show %1$d bag</item>
+        <item quantity="other">Show %1$d bags</item>
+    </plurals>
+    <string name="filter_no_matches">No bags match your filters.</string>
+    <string name="filter_clear">Clear filters</string>
     <string name="bag_detail_title">Bag details</string>
     <string name="bag_detail_description">Description</string>
     <string name="bag_detail_pickup">Pickup</string>

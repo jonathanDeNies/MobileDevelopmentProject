@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.restredder.data.location.DeviceLocationProvider
 import com.example.restredder.data.model.Bag
 import com.example.restredder.data.model.PlaceResult
+import com.example.restredder.data.model.StoreCategory
 import com.example.restredder.data.repository.BagRepository
 import com.example.restredder.data.repository.GeocodingRepository
 import com.example.restredder.data.repository.StoreRepository
@@ -20,8 +21,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.osmdroid.util.GeoPoint as OsmGeoPoint
 
-// distanceKm is only used for sorting; city is the store's municipality ("" when unknown).
-data class NearbyBag(val bag: Bag, val city: String, val distanceKm: Double, val pickupEndMillis: Long)
+// city is the store's municipality ("" when unknown); category is null when the store was deleted.
+data class NearbyBag(
+    val bag: Bag,
+    val city: String,
+    val category: StoreCategory?,
+    val distanceKm: Double,
+    val pickupEndMillis: Long
+)
 
 data class AvailableBagsUiState(
     val hasLocation: Boolean = false,
@@ -31,8 +38,33 @@ data class AvailableBagsUiState(
     val municipality: String = "",
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
-    val bags: List<NearbyBag> = emptyList()
-)
+    // Where distances are measured from; null until the location is known.
+    val origin: PlaceResult? = null,
+    // Every available bag, before filtering.
+    val allBags: List<NearbyBag> = emptyList(),
+    val filters: BagFilters = BagFilters(),
+    // Choices in the filter sheet that aren't applied yet; null when the sheet is closed.
+    val draft: BagFilters? = null
+) {
+    /** The bags to show: everything that passes the filters. */
+    val bags: List<NearbyBag> get() = allBags.filter(filters::matches)
+
+    /** How many bags the filter sheet would show. */
+    val draftMatchCount: Int get() = draft?.let { allBags.count(it::matches) } ?: 0
+
+    /** One pin per store with bags, for the map in the filter sheet. */
+    val draftPins: List<FilterPin>
+        get() {
+            val filters = draft ?: return emptyList()
+            return allBags.groupBy { it.bag.storeId }.mapNotNull { (storeId, storeBags) ->
+                val location = storeBags.first().bag.location ?: return@mapNotNull null
+                FilterPin(
+                    storeId, location.latitude, location.longitude,
+                    matches = storeBags.any(filters::matches)
+                )
+            }
+        }
+}
 
 class AvailableBagsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = BagRepository()
@@ -72,14 +104,20 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
                             }
                             val meters = OsmGeoPoint(place.latitude, place.longitude)
                                 .distanceToAsDouble(OsmGeoPoint(point.latitude, point.longitude))
-                            val city = stores[bag.storeId]?.city.orEmpty()
-                            NearbyBag(bag, city, meters / 1000.0, pickupEnd.toDate().time)
+                            val store = stores[bag.storeId]
+                            NearbyBag(
+                                bag = bag,
+                                city = store?.city.orEmpty(),
+                                category = store?.let { StoreCategory.fromKey(it.category) },
+                                distanceKm = meters / 1000.0,
+                                pickupEndMillis = pickupEnd.toDate().time
+                            )
                         }.sortedWith(compareBy({ it.distanceKm }, { it.bag.title }, { it.bag.id }))
 
                         while (true) {
                             val now = System.currentTimeMillis()
                             val available = nearby.filter { it.pickupEndMillis > now }
-                            _uiState.update { it.copy(isLoading = false, bags = available) }
+                            _uiState.update { it.copy(isLoading = false, allBags = available) }
                             val nextExpiry = available.minOfOrNull { it.pickupEndMillis }
                                 ?: break
                             delay((nextExpiry - System.currentTimeMillis()).coerceAtLeast(1L))
@@ -117,12 +155,33 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
         updateLocation(PlaceResult(latitude, longitude, ""))
     }
 
+    fun openFilters() {
+        _uiState.update { it.copy(draft = it.filters) }
+    }
+
+    fun changeDraft(draft: BagFilters) {
+        _uiState.update { it.copy(draft = draft) }
+    }
+
+    fun applyDraft() {
+        _uiState.update { it.copy(filters = it.draft ?: it.filters, draft = null) }
+    }
+
+    /** Closes the filter sheet without using the choices. */
+    fun closeFilters() {
+        _uiState.update { it.copy(draft = null) }
+    }
+
+    fun clearFilters() {
+        _uiState.update { it.copy(filters = BagFilters()) }
+    }
+
     private fun updateLocation(place: PlaceResult) {
         origin.value = place
         _uiState.update {
             it.copy(
                 hasLocation = true, isFindingLocation = false, locationUnavailable = false,
-                municipality = ""
+                municipality = "", origin = place
             )
         }
         findMunicipality(place)

@@ -19,7 +19,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.FilterAltOff
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -94,19 +98,28 @@ fun AvailablePackagesScreen(
                     windowInsets = WindowInsets(0)
                 )
                 if (state.hasLocation) {
-                    Text(
-                        if (state.municipality.isNotBlank()) {
-                            stringResource(R.string.buyer_bags_near_municipality, state.municipality)
-                        } else {
-                            stringResource(R.string.buyer_bags_near_you)
-                        },
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (state.municipality.isNotBlank()) {
+                                stringResource(R.string.buyer_bags_near_municipality, state.municipality)
+                            } else {
+                                stringResource(R.string.buyer_bags_near_you)
+                            },
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+                        )
+                        if (!state.isLoading && !state.loadFailed) {
+                            FilterButton(state.filters.activeCount, onClick = viewModel::openFilters)
+                        }
+                    }
                 }
             }
         }
     ) { padding ->
+        val bags = state.bags
         Box(Modifier.padding(padding).fillMaxSize()) {
             when {
                 state.isFindingLocation || (state.hasLocation && state.isLoading) ->
@@ -137,19 +150,55 @@ fun AvailablePackagesScreen(
                     Text(stringResource(R.string.buyer_bags_error), textAlign = TextAlign.Center)
                     TextButton(onClick = viewModel::loadBags) { Text(stringResource(R.string.buyer_retry)) }
                 }
-                state.bags.isEmpty() -> Text(
+                state.allBags.isEmpty() -> Text(
                     stringResource(R.string.buyer_bags_empty),
                     modifier = Modifier.align(Alignment.Center).padding(24.dp)
                 )
+                // There are bags, but the filters hide all of them.
+                bags.isEmpty() -> Column(
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(Icons.Outlined.FilterAltOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.filter_no_matches), textAlign = TextAlign.Center)
+                    Button(onClick = viewModel::clearFilters) {
+                        Text(stringResource(R.string.filter_clear))
+                    }
+                }
                 else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(state.bags, key = { it.bag.id }) { nearby ->
+                    items(bags, key = { it.bag.id }) { nearby ->
                         NearbyBagCard(nearby, onClick = { onBagClick(nearby.bag.id) })
                     }
                 }
             }
+        }
+    }
+
+    val draft = state.draft
+    val origin = state.origin
+    if (draft != null && origin != null) {
+        BagFilterSheet(
+            draft = draft,
+            matchCount = state.draftMatchCount,
+            origin = origin,
+            pins = state.draftPins,
+            onChange = viewModel::changeDraft,
+            onApply = viewModel::applyDraft,
+            onDismiss = viewModel::closeFilters
+        )
+    }
+}
+
+/** Opens the filter sheet; the badge shows how many filters are on. */
+@Composable
+private fun FilterButton(activeCount: Int, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        BadgedBox(badge = { if (activeCount > 0) Badge { Text(activeCount.toString()) } }) {
+            Icon(Icons.Outlined.Tune, stringResource(R.string.filter_button))
         }
     }
 }
