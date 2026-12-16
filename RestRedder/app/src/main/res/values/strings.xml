@@ -269,6 +269,18 @@
     <string name="bag_online">Online</string>
     <string name="bag_more_actions">More actions for %1$s</string>
     <string name="bag_list_quantity">%1$d of %2$d remaining</string>
+    <string name="bag_reservations_loading">Loading reservations…</string>
+    <string name="bag_reservations_error">Could not load the reservations.</string>
+    <string name="bag_reservations_none">No reservations yet</string>
+    <string name="bag_reservations_summary">%1$s · %2$s</string>
+    <plurals name="bag_reservations">
+        <item quantity="one">%1$d reservation</item>
+        <item quantity="other">%1$d reservations</item>
+    </plurals>
+    <plurals name="bag_reserved_bags">
+        <item quantity="one">%1$d bag</item>
+        <item quantity="other">%1$d bags</item>
+    </plurals>
     <string name="bag_list_pickup">%1$s · %2$s–%3$s</string>
     <string name="bag_error_load">This bag could not be loaded or is offline.</string>
     <string name="bag_error_list">Could not load this store’s bags.</string>

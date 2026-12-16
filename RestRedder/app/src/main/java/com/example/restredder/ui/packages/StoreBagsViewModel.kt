@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.restredder.R
 import com.example.restredder.data.model.Bag
+import com.example.restredder.data.model.Reservation
 import com.example.restredder.data.repository.BagRepository
+import com.example.restredder.data.repository.ReservationRepository
 import com.example.restredder.ui.packages.CreateBagViewModel.Companion.STORE_ID
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -43,9 +45,15 @@ enum class BagAction(
 
 data class PendingBagAction(val bag: Bag, val action: BagAction)
 
+/** Reservations for one bag: one reservation can be for several bags. Cancelled ones don't count. */
+data class ReservationCount(val reservations: Int = 0, val bags: Int = 0)
+
 data class StoreBagsUiState(
     val storeName: String? = null,
     val bags: List<Bag> = emptyList(),
+    // Per bag id; bags without reservations aren't in it. Null until loaded.
+    val reservationCounts: Map<String, ReservationCount>? = null,
+    val reservationsFailed: Boolean = false,
     val isLoading: Boolean = true,
     val pendingAction: PendingBagAction? = null,
     val isUpdating: Boolean = false,
@@ -56,6 +64,7 @@ data class StoreBagsUiState(
 class StoreBagsViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     private val storeId: String = checkNotNull(savedStateHandle[STORE_ID])
     private val repository = BagRepository()
+    private val reservationRepository = ReservationRepository()
     private val _uiState = MutableStateFlow(StoreBagsUiState())
     val uiState = _uiState.asStateFlow()
 
@@ -73,7 +82,30 @@ class StoreBagsViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
                 _uiState.update { it.copy(isLoading = false, errorRes = R.string.bag_error_list) }
             }
         }
+        observeReservations()
     }
+
+    // Separate from the bags: when this fails, the merchant can still manage their bags.
+    private fun observeReservations() {
+        viewModelScope.launch {
+            try {
+                reservationRepository.observeStoreReservations(storeId).collect { reservations ->
+                    _uiState.update { it.copy(reservationCounts = countPerBag(reservations)) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No longer live, so don't keep showing an old number.
+                _uiState.update { it.copy(reservationCounts = null, reservationsFailed = true) }
+            }
+        }
+    }
+
+    private fun countPerBag(reservations: List<Reservation>): Map<String, ReservationCount> =
+        reservations
+            .filter { it.status != Reservation.STATUS_CANCELLED }
+            .groupBy { it.bagId }
+            .mapValues { (_, forBag) -> ReservationCount(forBag.size, forBag.sumOf { it.quantity }) }
 
     fun requestAction(bag: Bag, action: BagAction) {
         _uiState.update { it.copy(pendingAction = PendingBagAction(bag, action), actionErrorRes = null) }

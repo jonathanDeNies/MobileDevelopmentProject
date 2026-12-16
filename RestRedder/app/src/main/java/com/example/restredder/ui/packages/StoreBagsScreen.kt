@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ShoppingBag
@@ -51,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -112,6 +114,9 @@ fun StoreBagsScreen(
                     items(state.bags, key = { it.id }) { bag ->
                         BagCard(
                             bag = bag,
+                            // Loaded, but not in the map: no reservations.
+                            reservations = state.reservationCounts?.let { it[bag.id] ?: ReservationCount() },
+                            reservationsFailed = state.reservationsFailed,
                             onEdit = { onEdit(bag.id) },
                             onAction = { action -> viewModel.requestAction(bag, action) }
                         )
@@ -153,8 +158,44 @@ fun StoreBagsScreen(
     }
 }
 
+/** How many reservations a bag has (H5); [count] is null while loading or when that failed. */
 @Composable
-private fun BagCard(bag: Bag, onEdit: () -> Unit, onAction: (BagAction) -> Unit) {
+private fun ReservationCountRow(count: ReservationCount?, failed: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.size(18.dp), tint = colors.secondary)
+        Text(
+            when {
+                failed -> stringResource(R.string.bag_reservations_error)
+                count == null -> stringResource(R.string.bag_reservations_loading)
+                count.reservations == 0 -> stringResource(R.string.bag_reservations_none)
+                else -> stringResource(
+                    R.string.bag_reservations_summary,
+                    pluralStringResource(R.plurals.bag_reservations, count.reservations, count.reservations),
+                    pluralStringResource(R.plurals.bag_reserved_bags, count.bags, count.bags)
+                )
+            },
+            style = MaterialTheme.typography.labelLarge,
+            color = when {
+                failed -> colors.error
+                count != null && count.reservations > 0 -> colors.primary
+                else -> colors.onSurfaceVariant
+            }
+        )
+    }
+}
+
+@Composable
+private fun BagCard(
+    bag: Bag,
+    reservations: ReservationCount?,
+    reservationsFailed: Boolean,
+    onEdit: () -> Unit,
+    onAction: (BagAction) -> Unit
+) {
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     var menuOpen by remember { mutableStateOf(false) }
@@ -212,6 +253,7 @@ private fun BagCard(bag: Bag, onEdit: () -> Unit, onAction: (BagAction) -> Unit)
                 style = typography.labelLarge,
                 color = colors.onSurfaceVariant
             )
+            ReservationCountRow(reservations, reservationsFailed)
             HorizontalDivider(color = colors.outlineVariant)
             Row(
                 modifier = Modifier.fillMaxWidth(),

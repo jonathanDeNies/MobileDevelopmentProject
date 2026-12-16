@@ -7,6 +7,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class NotSignedInException : Exception()
@@ -35,6 +38,11 @@ class ReservationRepository(
 
     // One document per code in use, so two reservations can never get the same code.
     private val pickupCodes = firestore.collection("pickupCodes")
+
+    /** Live list of all reservations in a store; the security rules only allow this for its owner. */
+    fun observeStoreReservations(storeId: String): Flow<List<Reservation>> =
+        reservations.whereEqualTo("storeId", storeId).snapshots()
+            .map { snapshot -> snapshot.toObjects(Reservation::class.java) }
 
     /**
      * Reserves [quantity] bags. The transaction reads the latest count, so two customers
