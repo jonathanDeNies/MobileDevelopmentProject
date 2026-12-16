@@ -45,14 +45,12 @@ enum class BagAction(
 
 data class PendingBagAction(val bag: Bag, val action: BagAction)
 
-/** Reservations for one bag: one reservation can be for several bags. Cancelled ones don't count. */
-data class ReservationCount(val reservations: Int = 0, val bags: Int = 0)
-
 data class StoreBagsUiState(
     val storeName: String? = null,
     val bags: List<Bag> = emptyList(),
-    // Per bag id; bags without reservations aren't in it. Null until loaded.
-    val reservationCounts: Map<String, ReservationCount>? = null,
+    // Number of reservations per bag id, without cancelled ones; bags without reservations
+    // aren't in it. Null until loaded.
+    val reservationCounts: Map<String, Int>? = null,
     val reservationsFailed: Boolean = false,
     val isLoading: Boolean = true,
     val pendingAction: PendingBagAction? = null,
@@ -101,11 +99,11 @@ class StoreBagsViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         }
     }
 
-    private fun countPerBag(reservations: List<Reservation>): Map<String, ReservationCount> =
+    private fun countPerBag(reservations: List<Reservation>): Map<String, Int> =
         reservations
             .filter { it.status != Reservation.STATUS_CANCELLED }
-            .groupBy { it.bagId }
-            .mapValues { (_, forBag) -> ReservationCount(forBag.size, forBag.sumOf { it.quantity }) }
+            .groupingBy { it.bagId }
+            .eachCount()
 
     fun requestAction(bag: Bag, action: BagAction) {
         _uiState.update { it.copy(pendingAction = PendingBagAction(bag, action), actionErrorRes = null) }

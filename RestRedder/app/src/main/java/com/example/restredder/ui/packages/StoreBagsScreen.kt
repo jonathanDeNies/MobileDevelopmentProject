@@ -4,12 +4,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ShoppingBag
@@ -32,16 +33,16 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,8 +53,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -115,7 +118,7 @@ fun StoreBagsScreen(
                         BagCard(
                             bag = bag,
                             // Loaded, but not in the map: no reservations.
-                            reservations = state.reservationCounts?.let { it[bag.id] ?: ReservationCount() },
+                            reservations = state.reservationCounts?.let { it[bag.id] ?: 0 },
                             reservationsFailed = state.reservationsFailed,
                             onEdit = { onEdit(bag.id) },
                             onAction = { action -> viewModel.requestAction(bag, action) }
@@ -158,32 +161,81 @@ fun StoreBagsScreen(
     }
 }
 
-/** How many reservations a bag has (H5); [count] is null while loading or when that failed. */
+/**
+ * The numbers of one bag side by side: reservations (H5), reserved bags and bags left.
+ * [reservations] is null while loading or when that failed.
+ */
 @Composable
-private fun ReservationCountRow(count: ReservationCount?, failed: Boolean) {
+private fun BagStats(bag: Bag, reservations: Int?, reservationsFailed: Boolean) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.size(18.dp), tint = colors.secondary)
-        Text(
-            when {
-                failed -> stringResource(R.string.bag_reservations_error)
-                count == null -> stringResource(R.string.bag_reservations_loading)
-                count.reservations == 0 -> stringResource(R.string.bag_reservations_none)
-                else -> stringResource(
-                    R.string.bag_reservations_summary,
-                    pluralStringResource(R.plurals.bag_reservations, count.reservations, count.reservations),
-                    pluralStringResource(R.plurals.bag_reserved_bags, count.bags, count.bags)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = colors.primary.copy(alpha = 0.08f),
+            contentColor = colors.onSurface
+        ) {
+            Row(
+                // Min: the dividers become as tall as the numbers.
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BagStat(
+                    value = reservations?.toString() ?: stringResource(R.string.bag_stat_unknown),
+                    label = stringResource(R.string.bag_stat_reservations),
+                    highlighted = reservations != null && reservations > 0,
+                    modifier = Modifier.weight(1f)
                 )
-            },
-            style = MaterialTheme.typography.labelLarge,
-            color = when {
-                failed -> colors.error
-                count != null && count.reservations > 0 -> colors.primary
-                else -> colors.onSurfaceVariant
+                VerticalDivider(color = colors.outlineVariant)
+                BagStat(
+                    value = stringResource(
+                        R.string.bag_stat_reserved_of_total,
+                        bag.quantityTotal - bag.quantityLeft, bag.quantityTotal
+                    ),
+                    label = stringResource(R.string.bag_stat_reserved),
+                    modifier = Modifier.weight(1f)
+                )
+                VerticalDivider(color = colors.outlineVariant)
+                BagStat(
+                    value = bag.quantityLeft.toString(),
+                    label = stringResource(R.string.bag_stat_left),
+                    modifier = Modifier.weight(1f)
+                )
             }
+        }
+        if (reservationsFailed) {
+            Text(
+                stringResource(R.string.bag_reservations_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.error
+            )
+        }
+    }
+}
+
+@Composable
+private fun BagStat(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        // Screen readers read the number and its label together.
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            value,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = if (highlighted) colors.primary else colors.onSurface
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -191,7 +243,7 @@ private fun ReservationCountRow(count: ReservationCount?, failed: Boolean) {
 @Composable
 private fun BagCard(
     bag: Bag,
-    reservations: ReservationCount?,
+    reservations: Int?,
     reservationsFailed: Boolean,
     onEdit: () -> Unit,
     onAction: (BagAction) -> Unit
@@ -248,13 +300,7 @@ private fun BagCard(
             }
             BagPrice(bag)
             BagPickupWindow(bag)
-            Text(
-                stringResource(R.string.bag_list_quantity, bag.quantityLeft, bag.quantityTotal),
-                style = typography.labelLarge,
-                color = colors.onSurfaceVariant
-            )
-            ReservationCountRow(reservations, reservationsFailed)
-            HorizontalDivider(color = colors.outlineVariant)
+            BagStats(bag, reservations, reservationsFailed)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
