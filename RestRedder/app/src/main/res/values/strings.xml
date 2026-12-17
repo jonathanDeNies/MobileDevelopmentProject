@@ -129,6 +129,7 @@
     <string name="map_location_explanation">Allow location to see yourself on the map.</string>
     <string name="map_location_blocked">Location is turned off for RestRedder. Turn it on in the app settings.</string>
     <string name="map_location_unavailable">Could not get your location.</string>
+    <string name="map_location_picked">Showing the spot you chose.</string>
     <string name="map_no_stores">No stores have bags available right now.</string>
     <string name="map_stores_error">Could not load the stores.</string>
     <string name="map_view_store">View</string>

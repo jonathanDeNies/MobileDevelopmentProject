@@ -40,8 +40,10 @@ data class CustomerMapUiState(
     val loadFailed: Boolean = false,
     val stores: List<StoreMarker> = emptyList(),
     val selectedStoreId: String? = null,
-    // Null until the device location is known.
+    // Null until a device fix or a picked spot is known.
     val myLocation: PlaceResult? = null,
+    // True when myLocation is a spot chosen on the map instead of a device fix.
+    val isLocationPicked: Boolean = false,
     val isFindingLocation: Boolean = false,
     val locationUnavailable: Boolean = false,
     val favoriteIds: Set<String> = emptySet()
@@ -144,6 +146,8 @@ class CustomerMapViewModel(application: Application) : AndroidViewModel(applicat
                 it.copy(
                     myLocation = location?.let { l -> PlaceResult(l.latitude, l.longitude, "") }
                         ?: it.myLocation,
+                    // A failed lookup keeps the spot that was chosen.
+                    isLocationPicked = location == null && it.isLocationPicked,
                     isFindingLocation = false,
                     locationUnavailable = location == null
                 )
@@ -157,6 +161,7 @@ class CustomerMapViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update {
             it.copy(
                 myLocation = PlaceResult(latitude, longitude, ""),
+                isLocationPicked = true,
                 isFindingLocation = false,
                 locationUnavailable = false
             )

@@ -113,6 +113,20 @@ fun CustomerMapScreen(
                         text = stringResource(R.string.map_no_stores)
                     )
                 }
+                // The way back from a chosen spot to the device location.
+                if (granted && state.isLocationPicked && !state.isFindingLocation) {
+                    MapMessageCard(
+                        text = stringResource(
+                            if (state.locationUnavailable) R.string.map_location_unavailable
+                            else R.string.map_location_picked
+                        ),
+                        actions = {
+                            TextButton(onClick = viewModel::useDeviceLocation) {
+                                Text(stringResource(R.string.buyer_use_device_location))
+                            }
+                        }
+                    )
+                }
                 if (state.myLocation == null && !state.isFindingLocation) {
                     MapMessageCard(
                         text = stringResource(

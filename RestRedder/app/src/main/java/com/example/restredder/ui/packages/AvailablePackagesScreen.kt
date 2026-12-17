@@ -97,6 +97,22 @@ fun AvailablePackagesScreen(
                         }
                     }
                 }
+                // The way back from a chosen spot to the device location.
+                if (granted && state.isLocationPicked && !state.isFindingLocation) {
+                    if (state.locationUnavailable) {
+                        Text(
+                            stringResource(R.string.buyer_location_unavailable),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
+                    TextButton(
+                        onClick = viewModel::useDeviceLocation,
+                        modifier = Modifier.padding(start = 4.dp)
+                    ) {
+                        Text(stringResource(R.string.buyer_use_device_location))
+                    }
+                }
             }
         }
     ) { padding ->

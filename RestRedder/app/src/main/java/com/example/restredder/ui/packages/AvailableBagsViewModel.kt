@@ -32,6 +32,8 @@ data class NearbyBag(
 
 data class AvailableBagsUiState(
     val hasLocation: Boolean = false,
+    // True when the location is a spot chosen on the map instead of a device fix.
+    val isLocationPicked: Boolean = false,
     val isFindingLocation: Boolean = false,
     val locationUnavailable: Boolean = false,
     // Municipality of the customer's location; "" while looking it up or when unknown.
@@ -143,7 +145,7 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
                 null
             }
             if (location != null) {
-                updateLocation(PlaceResult(location.latitude, location.longitude, ""))
+                updateLocation(PlaceResult(location.latitude, location.longitude, ""), picked = false)
             } else {
                 _uiState.update { it.copy(isFindingLocation = false, locationUnavailable = true) }
             }
@@ -158,7 +160,7 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
 
     fun useSelectedLocation(latitude: Double, longitude: Double) {
         locationJob?.cancel()
-        updateLocation(PlaceResult(latitude, longitude, ""))
+        updateLocation(PlaceResult(latitude, longitude, ""), picked = true)
     }
 
     fun openFilters() {
@@ -182,11 +184,12 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
         _uiState.update { it.copy(filters = BagFilters()) }
     }
 
-    private fun updateLocation(place: PlaceResult) {
+    private fun updateLocation(place: PlaceResult, picked: Boolean) {
         origin.value = place
         _uiState.update {
             it.copy(
-                hasLocation = true, isFindingLocation = false, locationUnavailable = false,
+                hasLocation = true, isLocationPicked = picked,
+                isFindingLocation = false, locationUnavailable = false,
                 municipality = "", origin = place
             )
         }
