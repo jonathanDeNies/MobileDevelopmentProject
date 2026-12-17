@@ -151,6 +151,18 @@ class CustomerMapViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun useSelectedLocation(latitude: Double, longitude: Double) {
+        locationJob?.cancel()
+        // A cancelled lookup never resets these itself.
+        _uiState.update {
+            it.copy(
+                myLocation = PlaceResult(latitude, longitude, ""),
+                isFindingLocation = false,
+                locationUnavailable = false
+            )
+        }
+    }
+
     /** Called when location permission is granted: leaves a known location or a running lookup alone. */
     fun loadDeviceLocationIfMissing() {
         val state = _uiState.value

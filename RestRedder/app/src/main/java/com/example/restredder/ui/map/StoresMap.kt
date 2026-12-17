@@ -89,8 +89,8 @@ fun StoresMap(
     // storeId -> marker, so markers are reused instead of recreated on every update.
     val storeMarkers = remember { mutableMapOf<String, Marker>() }
 
-    // Whether the map already moved to the user's location (only once, not on every update).
-    val centeredOnMe = remember { booleanArrayOf(initialCamera != null || myLocation != null) }
+    // The location the map last centred on, so it moves again only when the location changes.
+    val centredOn = remember { arrayOf(myLocation) }
 
     DisposableEffect(lifecycle, mapView) {
         // Bottom overlay: only gets taps that didn't hit a marker.
@@ -166,8 +166,8 @@ fun StoresMap(
                 val point = GeoPoint(myLocation.latitude, myLocation.longitude)
                 myLocationMarker.position = point
                 map.overlays.add(myLocationMarker)
-                if (!centeredOnMe[0]) {
-                    centeredOnMe[0] = true
+                if (myLocation != centredOn[0]) {
+                    centredOn[0] = myLocation
                     map.controller.animateTo(point, MY_LOCATION_ZOOM, ANIMATION_MS)
                 }
             }

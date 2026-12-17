@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +49,7 @@ import com.example.restredder.ui.components.rememberLocationPermission
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerMapScreen(
+    onChooseLocation: () -> Unit,
     onViewStore: (storeId: String, origin: PlaceResult?) -> Unit,
     onLogOut: () -> Unit,
     viewModel: CustomerMapViewModel = viewModel()
@@ -62,8 +65,21 @@ fun CustomerMapScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.map_title)) },
-                actions = { AccountMenuButton(onLogOut) },
+                title = {
+                    Text(
+                        stringResource(R.string.map_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                actions = {
+                    if (state.myLocation != null) {
+                        TextButton(onClick = onChooseLocation) {
+                            Text(stringResource(R.string.buyer_change_location))
+                        }
+                    }
+                    AccountMenuButton(onLogOut)
+                },
                 windowInsets = WindowInsets(0)
             )
         }
@@ -116,6 +132,9 @@ fun CustomerMapScreen(
                                     LocationAccess.BLOCKED -> R.string.location_open_settings
                                 }))
                             }
+                            TextButton(onClick = onChooseLocation) {
+                                Text(stringResource(R.string.buyer_choose_location))
+                            }
                         }
                     )
                 }
@@ -138,10 +157,11 @@ fun CustomerMapScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MapMessageCard(
     text: String,
-    actions: (@Composable RowScope.() -> Unit)? = null
+    actions: (@Composable FlowRowScope.() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -155,7 +175,7 @@ private fun MapMessageCard(
                 modifier = Modifier.padding(vertical = 8.dp)
             )
             if (actions != null) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                     content = actions

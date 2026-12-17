@@ -31,6 +31,7 @@ import com.example.restredder.ui.location.LocationPickerScreen
 import com.example.restredder.ui.orders.MyOrdersScreen
 import com.example.restredder.ui.orders.PickupScreen
 import com.example.restredder.ui.map.CustomerMapScreen
+import com.example.restredder.ui.map.CustomerMapViewModel
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_ADDRESS
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_CITY
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_LATITUDE
@@ -247,8 +248,16 @@ fun AppNavHost(
                 )
             }
 
-            composable(Routes.CUSTOMER_MAP) {
+            composable(Routes.CUSTOMER_MAP) { entry ->
+                val mapViewModel: CustomerMapViewModel = viewModel()
+                LaunchedEffect(entry) {
+                    entry.savedStateHandle.takePickedLocation()?.let { place ->
+                        mapViewModel.useSelectedLocation(place.latitude, place.longitude)
+                    }
+                }
                 CustomerMapScreen(
+                    onChooseLocation = { navController.navigate(Routes.locationPicker(null)) },
+                    viewModel = mapViewModel,
                     onViewStore = { storeId, origin ->
                         navController.navigate(Routes.storeDetail(storeId, origin))
                     },
