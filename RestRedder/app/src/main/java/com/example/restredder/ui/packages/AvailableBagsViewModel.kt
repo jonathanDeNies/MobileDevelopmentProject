@@ -150,6 +150,12 @@ class AvailableBagsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    /** Called when location permission is granted: leaves a chosen spot or a running lookup alone. */
+    fun loadDeviceLocationIfMissing() {
+        val state = _uiState.value
+        if (!state.hasLocation && !state.isFindingLocation) useDeviceLocation()
+    }
+
     fun useSelectedLocation(latitude: Double, longitude: Double) {
         locationJob?.cancel()
         updateLocation(PlaceResult(latitude, longitude, ""))

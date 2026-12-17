@@ -151,6 +151,12 @@ class CustomerMapViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    /** Called when location permission is granted: leaves a known location or a running lookup alone. */
+    fun loadDeviceLocationIfMissing() {
+        val state = _uiState.value
+        if (state.myLocation == null && !state.isFindingLocation) useDeviceLocation()
+    }
+
     fun onStoreClick(storeId: String) {
         _uiState.update { it.copy(selectedStoreId = storeId) }
     }

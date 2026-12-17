@@ -1,13 +1,10 @@
 package com.example.restredder.ui.map
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,17 +32,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
 import com.example.restredder.data.model.PlaceResult
 import com.example.restredder.ui.components.AccountMenuButton
+import com.example.restredder.ui.components.LocationAccess
+import com.example.restredder.ui.components.rememberLocationPermission
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,24 +51,11 @@ fun CustomerMapScreen(
     onLogOut: () -> Unit,
     viewModel: CustomerMapViewModel = viewModel()
 ) {
-    val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val permissions = arrayOf(
-        Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.ACCESS_COARSE_LOCATION
-    )
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        // Precise or approximate is both fine.
-        if (results.values.any { it }) viewModel.useDeviceLocation()
-    }
-    val hasPermission = permissions.any {
-        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-    }
-    // Only ask the device when permission was already given; asking for it needs a tap first.
-    LaunchedEffect(Unit) {
-        if (hasPermission && state.myLocation == null) viewModel.useDeviceLocation()
+    val permission = rememberLocationPermission()
+    val granted = permission.access == LocationAccess.GRANTED
+    LaunchedEffect(granted) {
+        if (granted) viewModel.loadDeviceLocationIfMissing()
     }
 
     Scaffold(
@@ -103,8 +87,11 @@ fun CustomerMapScreen(
                 when {
                     state.loadFailed -> MapMessageCard(
                         text = stringResource(R.string.map_stores_error),
-                        actionLabel = stringResource(R.string.buyer_retry),
-                        onAction = viewModel::loadStores
+                        actions = {
+                            TextButton(onClick = viewModel::loadStores) {
+                                Text(stringResource(R.string.buyer_retry))
+                            }
+                        }
                     )
                     !state.isLoading && state.stores.isEmpty() -> MapMessageCard(
                         text = stringResource(R.string.map_no_stores)
@@ -113,16 +100,22 @@ fun CustomerMapScreen(
                 if (state.myLocation == null && !state.isFindingLocation) {
                     MapMessageCard(
                         text = stringResource(
-                            if (state.locationUnavailable) R.string.map_location_unavailable
-                            else R.string.map_location_explanation
+                            when {
+                                state.locationUnavailable -> R.string.map_location_unavailable
+                                permission.access == LocationAccess.BLOCKED -> R.string.map_location_blocked
+                                else -> R.string.map_location_explanation
+                            }
                         ),
-                        actionLabel = stringResource(
-                            if (hasPermission) R.string.buyer_use_device_location
-                            else R.string.location_permission_button
-                        ),
-                        onAction = {
-                            if (hasPermission) viewModel.useDeviceLocation()
-                            else permissionLauncher.launch(permissions)
+                        actions = {
+                            TextButton(onClick = {
+                                if (granted) viewModel.useDeviceLocation() else permission.request()
+                            }) {
+                                Text(stringResource(when (permission.access) {
+                                    LocationAccess.GRANTED -> R.string.buyer_use_device_location
+                                    LocationAccess.CAN_ASK -> R.string.location_permission_button
+                                    LocationAccess.BLOCKED -> R.string.location_open_settings
+                                }))
+                            }
                         }
                     )
                 }
@@ -148,25 +141,25 @@ fun CustomerMapScreen(
 @Composable
 private fun MapMessageCard(
     text: String,
-    actionLabel: String? = null,
-    onAction: () -> Unit = {}
+    actions: (@Composable RowScope.() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
             Text(
                 text,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+                modifier = Modifier.padding(vertical = 8.dp)
             )
-            if (actionLabel != null) {
-                TextButton(onClick = onAction) { Text(actionLabel) }
+            if (actions != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    content = actions
+                )
             }
         }
     }

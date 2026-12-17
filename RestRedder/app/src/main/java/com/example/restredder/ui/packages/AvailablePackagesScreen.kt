@@ -1,9 +1,5 @@
 package com.example.restredder.ui.packages
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,16 +36,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restredder.R
 import com.example.restredder.ui.components.AccountMenuButton
+import com.example.restredder.ui.components.LocationAccess
+import com.example.restredder.ui.components.rememberLocationPermission
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,22 +55,11 @@ fun AvailablePackagesScreen(
     onLogOut: () -> Unit,
     viewModel: AvailableBagsViewModel = viewModel()
 ) {
-    val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val permissions = arrayOf(
-        Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.ACCESS_COARSE_LOCATION
-    )
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        if (results.values.any { it }) viewModel.useDeviceLocation()
-    }
-    val hasPermission = permissions.any {
-        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-    }
-    LaunchedEffect(Unit) {
-        if (hasPermission && !state.hasLocation) viewModel.useDeviceLocation()
+    val permission = rememberLocationPermission()
+    val granted = permission.access == LocationAccess.GRANTED
+    LaunchedEffect(granted) {
+        if (granted) viewModel.loadDeviceLocationIfMissing()
     }
 
     Scaffold(
@@ -125,15 +110,20 @@ fun AvailablePackagesScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    val message = if (state.locationUnavailable) R.string.buyer_location_unavailable
-                        else R.string.location_permission_explanation
+                    val message = when {
+                        state.locationUnavailable -> R.string.buyer_location_unavailable
+                        permission.access == LocationAccess.BLOCKED -> R.string.location_permission_blocked
+                        else -> R.string.location_permission_explanation
+                    }
                     Text(stringResource(message), textAlign = TextAlign.Center)
                     Button(onClick = {
-                        if (hasPermission) viewModel.useDeviceLocation()
-                        else permissionLauncher.launch(permissions)
+                        if (granted) viewModel.useDeviceLocation() else permission.request()
                     }) {
-                        Text(stringResource(if (hasPermission) R.string.buyer_use_device_location
-                            else R.string.location_permission_button))
+                        Text(stringResource(when (permission.access) {
+                            LocationAccess.GRANTED -> R.string.buyer_use_device_location
+                            LocationAccess.CAN_ASK -> R.string.location_permission_button
+                            LocationAccess.BLOCKED -> R.string.location_open_settings
+                        }))
                     }
                     TextButton(onClick = onChooseLocation) {
                         Text(stringResource(R.string.buyer_choose_location))

@@ -4,6 +4,8 @@
     <string name="location_permission_explanation">RestRedder uses your location to show food bags in your area.</string>
     <string name="location_permission_button">Allow location</string>
     <string name="location_permission_granted">Location permission granted</string>
+    <string name="location_permission_blocked">Location is turned off for RestRedder. Turn it on in the app settings, or choose a spot on the map.</string>
+    <string name="location_open_settings">Open settings</string>
     <string name="buyer_use_device_location">Use device location</string>
     <string name="buyer_choose_location">Choose on map</string>
     <string name="buyer_change_location">Change location</string>
@@ -125,6 +127,7 @@
 
     <string name="map_title">Stores on the map</string>
     <string name="map_location_explanation">Allow location to see yourself on the map.</string>
+    <string name="map_location_blocked">Location is turned off for RestRedder. Turn it on in the app settings.</string>
     <string name="map_location_unavailable">Could not get your location.</string>
     <string name="map_no_stores">No stores have bags available right now.</string>
     <string name="map_stores_error">Could not load the stores.</string>
