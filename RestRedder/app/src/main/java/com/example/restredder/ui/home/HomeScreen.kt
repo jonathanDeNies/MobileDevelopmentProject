@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddBusiness
+import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Card
@@ -57,6 +58,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(
     onMyStoresClick: () -> Unit,
+    onPickupClick: () -> Unit,
     onAddStoreClick: () -> Unit,
     onLoggedOut: () -> Unit,
     viewModel: HomeViewModel = viewModel()
@@ -107,6 +109,7 @@ fun HomeScreen(
                     HomeContent(
                         uiState = uiState,
                         onMyStoresClick = onMyStoresClick,
+                        onPickupClick = onPickupClick,
                         onAddStoreClick = onAddStoreClick
                     )
                 }
@@ -119,6 +122,7 @@ fun HomeScreen(
 private fun HomeContent(
     uiState: HomeUiState,
     onMyStoresClick: () -> Unit,
+    onPickupClick: () -> Unit,
     onAddStoreClick: () -> Unit
 ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -145,6 +149,12 @@ private fun HomeContent(
                     labelRes = R.string.my_stores_button,
                     descriptionRes = R.string.home_my_stores_description,
                     onClick = onMyStoresClick
+                )
+                HomeTile(
+                    icon = Icons.Filled.ConfirmationNumber,
+                    labelRes = R.string.pickup_title,
+                    descriptionRes = R.string.home_pickup_description,
+                    onClick = onPickupClick
                 )
                 HomeTile(
                     icon = Icons.Filled.AddBusiness,

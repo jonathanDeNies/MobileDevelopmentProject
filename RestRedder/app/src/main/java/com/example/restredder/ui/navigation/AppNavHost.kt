@@ -29,6 +29,7 @@ import com.example.restredder.ui.home.HomeScreen
 import com.example.restredder.ui.home.StartScreen
 import com.example.restredder.ui.location.LocationPickerScreen
 import com.example.restredder.ui.orders.MyOrdersScreen
+import com.example.restredder.ui.orders.PickupScreen
 import com.example.restredder.ui.map.CustomerMapScreen
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_ADDRESS
 import com.example.restredder.ui.location.LocationPickerViewModel.Companion.ARG_CITY
@@ -62,6 +63,7 @@ object Routes {
     const val MY_ORDERS = "my_orders"
     const val FAVORITES = "favorites"
     const val MY_STORES = "my_stores"
+    const val PICKUP = "pickup"
     const val CREATE_STORE = "create_store"
     const val CREATE_BAG = "create_bag/{$STORE_ID}"
     const val STORE_BAGS = "store_bags/{$STORE_ID}"
@@ -185,11 +187,18 @@ fun AppNavHost(
                     onMyStoresClick = {
                         navController.navigate(Routes.MY_STORES)
                     },
+                    onPickupClick = {
+                        navController.navigate(Routes.PICKUP)
+                    },
                     onAddStoreClick = {
                         navController.navigate(Routes.CREATE_STORE)
                     },
                     onLoggedOut = restartApp
                 )
+            }
+
+            composable(Routes.PICKUP) {
+                PickupScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.AVAILABLE_PACKAGES) { entry ->
