@@ -7,6 +7,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,6 +26,9 @@ class PickupStartedException : Exception()
 
 /** No free pickup code was found after a few tries (practically never happens). */
 class PickupCodeUnavailableException : Exception()
+
+/** The code doesn't belong to an open reservation in one of the merchant's stores. */
+class PickupCodeNotFoundException : Exception()
 
 /** A new reservation: how many bags are left, and the code to show in the store. */
 data class ReserveResult(val quantityLeft: Int, val pickupCode: String)
@@ -159,6 +163,51 @@ class ReservationRepository(
             }
         }.await()
     }
+
+    /**
+     * Finds the open reservation with this pickup code (H6). Asks the server, not the offline
+     * cache, because the code may just have been used or cancelled.
+     */
+    suspend fun findByPickupCode(code: String): Reservation {
+        val reservationId = pickupCodes.document(code).get(Source.SERVER).await()
+            .getString("reservationId") ?: throw PickupCodeNotFoundException()
+        val reservation = try {
+            reservations.document(reservationId).get(Source.SERVER).await()
+                .toObject(Reservation::class.java)
+        } catch (e: FirebaseFirestoreException) {
+            // The security rules only show merchants the reservations of their own stores.
+            if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                throw PickupCodeNotFoundException()
+            }
+            throw e
+        }
+        if (reservation == null || !reservation.isOpenWith(code)) throw PickupCodeNotFoundException()
+        return reservation
+    }
+
+    /**
+     * Marks a reservation as collected (H6). The transaction checks the code and status again,
+     * so a reservation can't be collected twice or after the customer cancelled it.
+     */
+    suspend fun markCollected(reservationId: String, code: String) {
+        val reservationRef = reservations.document(reservationId)
+        firestore.runTransaction { transaction ->
+            val reservation = transaction.get(reservationRef).toObject(Reservation::class.java)
+            if (reservation == null || !reservation.isOpenWith(code)) throw PickupCodeNotFoundException()
+            transaction.update(
+                reservationRef,
+                mapOf(
+                    "status" to Reservation.STATUS_COLLECTED,
+                    "collectedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            // Frees the code, so it can't be used again and a later reservation can get it.
+            transaction.delete(pickupCodes.document(code))
+        }.await()
+    }
+
+    private fun Reservation.isOpenWith(code: String) =
+        status == Reservation.STATUS_RESERVED && pickupCode == code
 
     private companion object {
         const val MAX_CODE_ATTEMPTS = 5
