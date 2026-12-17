@@ -4,6 +4,8 @@ import com.example.restredder.data.model.Store
 import com.example.restredder.data.model.StoreCategory
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.GeoPoint
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -80,7 +82,12 @@ class StoreRepository(
         }
     }
 
-    /** Moves a store. Only the location fields change; Firestore rules only allow this for the owner. */
+    /**
+     * Moves a store and all of its bags (bags copy the store location when published).
+     * Only the location fields change; Firestore rules only allow this for the owner.
+     * Needs internet: the bags are read from the server so none are missed, and nothing
+     * is written when offline.
+     */
     suspend fun updateStoreLocation(
         storeId: String,
         latitude: Double,
@@ -89,9 +96,23 @@ class StoreRepository(
         city: String
     ): Result<Unit> {
         return try {
-            firestore.collection("stores")
-                .document(storeId)
-                .update(
+            val storeRef = firestore.collection("stores").document(storeId)
+            val location = GeoPoint(latitude, longitude)
+            val bagRefs = firestore.collection("bags")
+                .whereEqualTo("storeId", storeId)
+                .get(Source.SERVER)
+                .await()
+                .documents
+                .map { it.reference }
+
+            val chunks = bagRefs.chunked(MAX_BAGS_PER_MOVE)
+            chunks.dropLast(1).forEach { chunk ->
+                firestore.batch().apply { chunk.forEach { update(it, "location", location) } }.commit().await()
+            }
+            firestore.batch().apply {
+                chunks.lastOrNull()?.forEach { update(it, "location", location) }
+                update(
+                    storeRef,
                     mapOf(
                         "latitude" to latitude,
                         "longitude" to longitude,
@@ -99,7 +120,7 @@ class StoreRepository(
                         "city" to city
                     )
                 )
-                .await()
+            }.commit().await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -145,5 +166,9 @@ class StoreRepository(
 
     private companion object {
         const val MAX_BATCH_WRITES = 500
+
+        // Each bag write costs 2 security-rule look-ups (isMerchant + ownsStore) and a batched
+        // write may use at most 20. If the bag rules gain a look-up, this number must drop.
+        const val MAX_BAGS_PER_MOVE = 10
     }
 }
