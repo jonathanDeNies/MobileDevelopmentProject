@@ -24,7 +24,7 @@ data class Reservation(
 ) {
     companion object {
         const val STATUS_RESERVED = "reserved"
-        const val STATUS_PICKED_UP = "picked_up"
+        const val STATUS_COLLECTED = "collected"
         const val STATUS_CANCELLED = "cancelled"
     }
 }

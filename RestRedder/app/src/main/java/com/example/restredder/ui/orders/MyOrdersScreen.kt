@@ -309,8 +309,8 @@ private fun StatusChip(status: String) {
     val colors = MaterialTheme.colorScheme
     // RestRedder palette: honey = waiting for pickup, green = done, neutral = cancelled.
     val (labelRes, container, content) = when (status) {
-        Reservation.STATUS_PICKED_UP ->
-            Triple(R.string.order_status_picked_up, colors.primaryContainer, colors.onPrimaryContainer)
+        Reservation.STATUS_COLLECTED ->
+            Triple(R.string.order_status_collected, colors.primaryContainer, colors.onPrimaryContainer)
         Reservation.STATUS_CANCELLED ->
             Triple(R.string.order_status_cancelled, colors.surfaceVariant, colors.onSurfaceVariant)
         else ->

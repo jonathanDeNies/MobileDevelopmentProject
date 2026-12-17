@@ -81,7 +81,7 @@
     <string name="my_orders_reserved_on">Reserved on %1$s</string>
     <string name="my_orders_time_unknown">Pickup time unknown</string>
     <string name="order_status_reserved">Reserved</string>
-    <string name="order_status_picked_up">Picked up</string>
+    <string name="order_status_collected">Picked up</string>
     <string name="order_status_cancelled">Cancelled</string>
     <string name="cancel_reservation_button">Cancel reservation</string>
     <string name="cancel_keep">Keep it</string>
