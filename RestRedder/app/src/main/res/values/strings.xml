@@ -181,6 +181,9 @@
     <string name="error_network">No internet connection. Please try again.</string>
     <string name="error_too_many_requests">Too many attempts. Please try again later.</string>
     <string name="error_login_failed">Login failed. Please try again.</string>
+    <string name="error_register_failed">Registration failed. Please try again.</string>
+    <string name="error_email_in_use">This email already has an account. Log in or use another email.</string>
+    <string name="error_weak_password">This password is too weak. Use at least 6 characters.</string>
     <string name="error_invalid_email">Please enter a valid email address.</string>
     <string name="error_reset_failed">Could not send the reset link. Please try again.</string>
 

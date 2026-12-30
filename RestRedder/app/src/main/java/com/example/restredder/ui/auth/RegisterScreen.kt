@@ -125,10 +125,10 @@ fun RegisterScreen(
             CircularProgressIndicator()
         }
 
-        uiState.errorMessage?.let { error ->
+        uiState.errorMessageRes?.let { errorRes ->
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = error,
+                text = stringResource(errorRes),
                 color = MaterialTheme.colorScheme.error
             )
         }

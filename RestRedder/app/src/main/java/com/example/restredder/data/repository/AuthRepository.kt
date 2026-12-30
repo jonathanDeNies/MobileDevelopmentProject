@@ -6,10 +6,12 @@ import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
-enum class AuthError { INVALID_CREDENTIALS, NETWORK, TOO_MANY_REQUESTS, UNKNOWN }
+enum class AuthError { INVALID_CREDENTIALS, EMAIL_IN_USE, WEAK_PASSWORD, NETWORK, TOO_MANY_REQUESTS, UNKNOWN }
 
 class AuthException(val error: AuthError, cause: Throwable? = null) : Exception(cause)
 
@@ -93,11 +95,14 @@ class AuthRepository(
             Result.success(Unit)
 
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(AuthException(e.toAuthError(), e))
         }
     }
 
     private fun Exception.toAuthError(): AuthError = when (this) {
+        is FirebaseAuthUserCollisionException -> AuthError.EMAIL_IN_USE
+        // Before the invalid credentials: a weak password is a kind of those.
+        is FirebaseAuthWeakPasswordException -> AuthError.WEAK_PASSWORD
         is FirebaseAuthInvalidCredentialsException,
         is FirebaseAuthInvalidUserException -> AuthError.INVALID_CREDENTIALS
         is FirebaseNetworkException -> AuthError.NETWORK
