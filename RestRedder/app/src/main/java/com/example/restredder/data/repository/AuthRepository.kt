@@ -78,8 +78,8 @@ class AuthRepository(
                 password
             ).await()
 
-            val uid = result.user?.uid
-                ?: error("Registration failed: missing UID")
+            val account = result.user
+                ?: error("Registration failed: missing user")
 
             val user = AppUser(
                 name = name.trim(),
@@ -87,10 +87,17 @@ class AuthRepository(
                 role = role
             )
 
-            firestore.collection("users")
-                .document(uid)
-                .set(user)
-                .await()
+            try {
+                firestore.collection("users")
+                    .document(account.uid)
+                    .set(user)
+                    .await()
+            } catch (e: Exception) {
+                // An account without a profile has no role, so it can't be used. Remove it,
+                // so the user can register again with the same email.
+                runCatching { account.delete().await() }
+                throw e
+            }
 
             Result.success(Unit)
 
