@@ -236,10 +236,7 @@ private fun NearbyBagCard(nearby: NearbyBag, onClick: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Rounded to whole km; the detail screen shows the exact distance.
-                    val km = Math.round(nearby.distanceKm)
-                    val distance = if (km < 1) stringResource(R.string.buyer_bag_distance_under_1)
-                        else stringResource(R.string.buyer_bag_distance_rounded, km)
+                    val distance = stringResource(R.string.buyer_bag_distance, nearby.distanceKm)
                     Icon(Icons.Outlined.Place, null, Modifier.size(18.dp), tint = colors.secondary)
                     Text(
                         if (nearby.city.isNotBlank()) {
