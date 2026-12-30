@@ -9,10 +9,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.restredder.R
 
 @Composable
 fun RegisterScreen(
@@ -41,7 +43,7 @@ fun RegisterScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Create your RestRedder account",
+            text = stringResource(R.string.register_title),
             style = MaterialTheme.typography.headlineMedium
         )
 
@@ -50,7 +52,7 @@ fun RegisterScreen(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Name") },
+            label = { Text(stringResource(R.string.name_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -60,7 +62,7 @@ fun RegisterScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
+            label = { Text(stringResource(R.string.email_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -70,7 +72,7 @@ fun RegisterScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Password") },
+            label = { Text(stringResource(R.string.password_label)) },
             visualTransformation = PasswordVisualTransformation(),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -78,7 +80,7 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text("I want to register as:")
+        Text(stringResource(R.string.register_role_label))
 
         Row(
             verticalAlignment = Alignment.CenterVertically
@@ -87,7 +89,7 @@ fun RegisterScreen(
                 selected = selectedRole == "customer",
                 onClick = { selectedRole = "customer" }
             )
-            Text("Customer")
+            Text(stringResource(R.string.role_customer))
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -95,7 +97,7 @@ fun RegisterScreen(
                 selected = selectedRole == "merchant",
                 onClick = { selectedRole = "merchant" }
             )
-            Text("Merchant")
+            Text(stringResource(R.string.role_merchant))
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -115,7 +117,7 @@ fun RegisterScreen(
                     password.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Register")
+            Text(stringResource(R.string.register_button))
         }
 
         if (uiState.isLoading) {
@@ -133,7 +135,7 @@ fun RegisterScreen(
 
         if (uiState.isSuccess) {
             Spacer(modifier = Modifier.height(16.dp))
-            Text("Account created successfully!")
+            Text(stringResource(R.string.register_success))
         }
     }
 }
