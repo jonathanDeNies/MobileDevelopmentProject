@@ -154,7 +154,7 @@
     <string name="email_label">Email</string>
     <string name="password_label">Password</string>
     <string name="login_button">Log in</string>
-    <string name="login_no_account">No account yet? Register</string>
+    <string name="login_no_account">No account yet?</string>
     <string name="register_title">Create your RestRedder account</string>
     <string name="name_label">Name</string>
     <string name="register_role_label">I want to register as:</string>

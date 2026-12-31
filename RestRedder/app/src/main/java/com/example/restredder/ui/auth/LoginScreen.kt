@@ -99,8 +99,10 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextButton(onClick = onRegisterClick) {
-            Text(stringResource(R.string.login_no_account))
-        }
+        AuthLink(
+            question = stringResource(R.string.login_no_account),
+            link = stringResource(R.string.register_button),
+            onClick = onRegisterClick
+        )
     }
 }
