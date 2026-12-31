@@ -11,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -142,17 +141,12 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(stringResource(R.string.register_have_account))
-        TextButton(
+        AuthLink(
+            question = stringResource(R.string.register_have_account),
+            link = stringResource(R.string.login_button),
             onClick = onLoginClick,
             // Not while the account is being created: leaving would stop that halfway.
             enabled = !uiState.isLoading && !uiState.isSuccess
-        ) {
-            // Underlined, so it's clearly a link without relying on the color.
-            Text(
-                text = stringResource(R.string.login_button),
-                textDecoration = TextDecoration.Underline
-            )
-        }
+        )
     }
 }
