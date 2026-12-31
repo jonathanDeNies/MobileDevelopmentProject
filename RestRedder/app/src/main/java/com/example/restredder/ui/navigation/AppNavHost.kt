@@ -169,7 +169,11 @@ fun AppNavHost(
             }
 
             composable(Routes.REGISTER) {
-                RegisterScreen(onRegistered = navigateToStart)
+                RegisterScreen(
+                    onRegistered = navigateToStart,
+                    // Back to the login screen below; a double tap can't go back too far.
+                    onLoginClick = { navController.popBackStack(Routes.LOGIN, inclusive = false) }
+                )
             }
 
             composable(Routes.START) {
