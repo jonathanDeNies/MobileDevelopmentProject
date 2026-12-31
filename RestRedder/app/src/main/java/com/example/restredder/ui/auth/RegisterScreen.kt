@@ -50,6 +50,28 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        Text(stringResource(R.string.register_role_label))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(
+                selected = selectedRole == "customer",
+                onClick = { selectedRole = "customer" }
+            )
+            Text(stringResource(R.string.role_customer))
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            RadioButton(
+                selected = selectedRole == "merchant",
+                onClick = { selectedRole = "merchant" }
+            )
+            Text(stringResource(R.string.role_merchant))
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
@@ -78,28 +100,6 @@ fun RegisterScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(stringResource(R.string.register_role_label))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(
-                selected = selectedRole == "customer",
-                onClick = { selectedRole = "customer" }
-            )
-            Text(stringResource(R.string.role_customer))
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            RadioButton(
-                selected = selectedRole == "merchant",
-                onClick = { selectedRole = "merchant" }
-            )
-            Text(stringResource(R.string.role_merchant))
-        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
