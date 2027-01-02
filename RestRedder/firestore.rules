@@ -1,0 +1,222 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isMerchant() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid))
+        .data.role == 'merchant';
+    }
+
+    function isCustomer() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid))
+        .data.role == 'customer';
+    }
+
+    function ownsStore(storeId) {
+      return storeId is string
+        && get(/databases/$(database)/documents/stores/$(storeId))
+          .data.ownerId == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.role in ['customer', 'merchant'];
+
+      allow read: if request.auth != null
+        && request.auth.uid == uid;
+
+      allow update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role;
+
+      allow delete: if false;
+    }
+
+    match /stores/{storeId} {
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null
+        && isMerchant()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.category in
+          ['bakery', 'supermarket', 'restaurant', 'cafe', 'butcher', 'other']
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number;
+
+      allow update: if request.auth != null
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId;
+
+      allow delete: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /bags/{bagId} {
+      // the bag photo (H4): required, Base64 text, small enough for the 1 MiB document limit.
+      function hasValidPhoto() {
+        return request.resource.data.photoBase64 is string
+          && request.resource.data.photoBase64.size() > 0
+          && request.resource.data.photoBase64.size() <= 700000;
+      }
+
+      // the owner edits a bag, online or offline (H7); 'active' itself can't change here.
+      function editsBag() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'description', 'price', 'originalValue',
+            'quantityTotal', 'quantityLeft', 'pickupStart', 'pickupEnd',
+            'photoBase64'
+          ])
+          && hasValidPhoto()
+          && request.resource.data.quantityTotal is int
+          && request.resource.data.quantityLeft is int
+          && request.resource.data.quantityLeft >= 0
+          && request.resource.data.quantityTotal - request.resource.data.quantityLeft
+            == resource.data.quantityTotal - resource.data.quantityLeft;
+      }
+
+      // the owner moved the store: each of its bags (online or offline) gets the new location.
+      function followsStore() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['location'])
+          && request.resource.data.location is latlng;
+      }
+
+      // a customer lowers quantityLeft together with a matching new reservation.
+      function reservesBag() {
+        let taken = resource.data.quantityLeft - request.resource.data.quantityLeft;
+        let reservation = getAfter(/databases/$(database)/documents/reservations/$(request.resource.data.lastReservationId)).data;
+        return isCustomer()
+          && resource.data.active == true
+          && resource.data.pickupEnd > request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['quantityLeft', 'lastReservationId'])
+          && request.resource.data.quantityLeft is int
+          && request.resource.data.quantityLeft >= 0
+          && taken >= 1
+          && reservation.bagId == bagId
+          && reservation.customerId == request.auth.uid
+          && reservation.quantity == taken;
+      }
+
+      // a customer gives bags back together with cancelling their reservation.
+      function cancelsReservation() {
+        let given = request.resource.data.quantityLeft - resource.data.quantityLeft;
+        let path = /databases/$(database)/documents/reservations/$(request.resource.data.lastReservationId);
+        return isCustomer()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['quantityLeft', 'lastReservationId'])
+          && request.resource.data.quantityLeft is int
+          && given >= 1
+          && request.resource.data.quantityLeft <= resource.data.quantityTotal
+          && get(path).data.status == 'reserved'
+          && getAfter(path).data.status == 'cancelled'
+          && getAfter(path).data.bagId == bagId
+          && getAfter(path).data.customerId == request.auth.uid
+          && getAfter(path).data.quantity == given;
+      }
+
+      allow read: if request.auth != null
+        && (resource.data.active == true || ownsStore(resource.data.storeId));
+
+      allow create: if request.auth != null
+        && isMerchant()
+        && ownsStore(request.resource.data.storeId)
+        && hasValidPhoto();
+
+      allow update: if request.auth != null && (
+        (isMerchant()
+          && ownsStore(resource.data.storeId)
+          && (
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+              && request.resource.data.active is bool)
+            || editsBag()
+            || followsStore()
+          ))
+        || reservesBag()
+        || cancelsReservation()
+      );
+
+      allow delete: if request.auth != null
+        && isMerchant()
+        && ownsStore(resource.data.storeId);
+    }
+
+    match /reservations/{reservationId} {
+      // customers read their own reservations (My orders),
+      // merchants the reservations of their own stores (H5, H6).
+      allow read: if request.auth != null
+        && (resource.data.customerId == request.auth.uid
+          || ownsStore(resource.data.storeId));
+
+      // only together with lowering the bag count by exactly this amount,
+      // and with claiming the pickup code in pickupCodes.
+      allow create: if request.auth != null
+        && isCustomer()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 1
+        && request.resource.data.status == 'reserved'
+        && getAfter(/databases/$(database)/documents/bags/$(request.resource.data.bagId))
+          .data.lastReservationId == reservationId
+        && request.resource.data.pickupCode is string
+        && request.resource.data.pickupCode.size() == 6
+        && getAfter(/databases/$(database)/documents/pickupCodes/$(request.resource.data.pickupCode))
+          .data.reservationId == reservationId;
+
+      // cancel your own reservation before pickup starts; the bags go back.
+      allow update: if request.auth != null
+        && resource.data.customerId == request.auth.uid
+        && resource.data.status == 'reserved'
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'cancelledAt'])
+        && resource.data.pickupStart > request.time
+        && (!exists(/databases/$(database)/documents/bags/$(resource.data.bagId))
+          || getAfter(/databases/$(database)/documents/bags/$(resource.data.bagId)).data.quantityLeft
+            == get(/databases/$(database)/documents/bags/$(resource.data.bagId)).data.quantityLeft
+              + resource.data.quantity);
+
+      // the merchant marks a reservation in their store as picked up (H6); the code is freed with it.
+      allow update: if request.auth != null
+        && ownsStore(resource.data.storeId)
+        && resource.data.status == 'reserved'
+        && request.resource.data.status == 'collected'
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'collectedAt'])
+        && !existsAfter(/databases/$(database)/documents/pickupCodes/$(resource.data.pickupCode));
+
+      allow delete: if false;
+    }
+
+    match /pickupCodes/{code} {
+      // reading one code is needed to check whether it's free; listing all codes isn't.
+      allow get: if request.auth != null;
+      allow list: if false;
+
+      // only together with the customer's new reservation that uses this code.
+      allow create: if request.auth != null
+        && isCustomer()
+        && request.resource.data.keys().hasOnly(['reservationId', 'storeId'])
+        && getAfter(/databases/$(database)/documents/reservations/$(request.resource.data.reservationId)).data.pickupCode == code
+        && getAfter(/databases/$(database)/documents/reservations/$(request.resource.data.reservationId)).data.customerId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/reservations/$(request.resource.data.reservationId)).data.storeId == request.resource.data.storeId;
+
+      allow update: if false;
+
+      // frees the code when its reservation is cancelled (customer) or picked up (merchant).
+      allow delete: if request.auth != null
+        && get(/databases/$(database)/documents/reservations/$(resource.data.reservationId)).data.pickupCode == code
+        && (get(/databases/$(database)/documents/reservations/$(resource.data.reservationId)).data.customerId == request.auth.uid
+            || ownsStore(resource.data.storeId))
+        && getAfter(/databases/$(database)/documents/reservations/$(resource.data.reservationId)).data.status
+          in ['cancelled', 'collected'];
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
