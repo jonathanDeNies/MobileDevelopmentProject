@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -122,6 +123,20 @@ fun CreateBagScreen(onBack: () -> Unit, viewModel: CreateBagViewModel = viewMode
                 return@Column
             }
             val enabled = !state.isPublishing
+            if (state.existingBag?.active == false) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ) {
+                    Text(
+                        stringResource(R.string.bag_edit_offline_notice),
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
             PhotoCard(
                 photoBase64 = state.photoBase64,
                 isProcessing = state.isProcessingPhoto,

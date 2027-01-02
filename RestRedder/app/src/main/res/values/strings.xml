@@ -278,6 +278,7 @@
     <string name="bag_edit">Edit bag</string>
     <string name="bag_save_changes">Save changes</string>
     <string name="bag_edit_pickup_hint">Keep the existing pickup window or choose new times for today.</string>
+    <string name="bag_edit_offline_notice">This bag is offline. It stays offline after you save. Tap \"Put online\" in your bag list when it\'s ready.</string>
     <string name="bag_updated">Bag updated.</string>
     <string name="bag_take_offline">Take offline</string>
     <string name="bag_take_offline_title">Take bag offline?</string>
