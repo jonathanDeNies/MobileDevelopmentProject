@@ -66,12 +66,13 @@ class BagRepository(
     suspend fun getBagForEdit(storeId: String, bagId: String): Bag {
         getOwnedStore(storeId)
         val bag = bags.document(bagId).get(Source.SERVER).await().toObject(Bag::class.java)
-        if (bag == null || bag.storeId != storeId || !bag.active) throw BagUnavailableException()
+        if (bag == null || bag.storeId != storeId) throw BagUnavailableException()
         return bag
     }
 
+    /** Saves the new offer. The bag stays online or offline, whichever it was. */
     suspend fun update(storeId: String, bagId: String, offer: BagOffer) {
-        updateOwnedBag(storeId, bagId) { bag ->
+        withOwnedBag(storeId, bagId) { transaction, bagRef, bag ->
             val reserved = bag.quantityTotal - bag.quantityLeft
             if (offer.quantity < reserved) throw QuantityBelowReservationsException()
             // The photo is large: only send it when it changed.
@@ -80,7 +81,10 @@ class BagRepository(
             } else {
                 emptyMap()
             }
-            offerFields(offer) + photo + ("quantityLeft" to (offer.quantity - reserved))
+            transaction.update(
+                bagRef,
+                offerFields(offer) + photo + ("quantityLeft" to (offer.quantity - reserved))
+            )
         }
     }
 
@@ -93,17 +97,6 @@ class BagRepository(
     suspend fun delete(storeId: String, bagId: String) {
         withOwnedBag(storeId, bagId) { transaction, bagRef, _ ->
             transaction.delete(bagRef)
-        }
-    }
-
-    private suspend fun updateOwnedBag(
-        storeId: String,
-        bagId: String,
-        changes: (Bag) -> Map<String, Any>
-    ) {
-        withOwnedBag(storeId, bagId) { transaction, bagRef, bag ->
-            if (!bag.active) throw BagUnavailableException()
-            transaction.update(bagRef, changes(bag))
         }
     }
 
