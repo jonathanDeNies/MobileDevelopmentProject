@@ -1,9 +1,11 @@
 package com.example.restredder.ui.packages
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,6 +40,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -306,16 +310,28 @@ private fun BagCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilledTonalButton(
-                    onClick = { if (bag.active) onEdit() else onAction(BagAction.PUT_ONLINE) }
+                // FlowRow: with a large font the second button moves to the next line.
+                FlowRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        if (bag.active) Icons.Outlined.Edit else Icons.Outlined.Visibility,
-                        null,
-                        Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(if (bag.active) R.string.bag_edit else R.string.bag_put_online))
+                    FilledTonalButton(onClick = onEdit) {
+                        Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.bag_edit))
+                    }
+                    if (!bag.active) {
+                        OutlinedButton(
+                            onClick = { onAction(BagAction.PUT_ONLINE) },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+                            border = BorderStroke(1.dp, colors.primary)
+                        ) {
+                            Icon(Icons.Outlined.Visibility, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.bag_put_online))
+                        }
+                    }
                 }
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
